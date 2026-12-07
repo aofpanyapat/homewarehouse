@@ -23,6 +23,7 @@ header{position:sticky;top:0;z-index:6;background:rgb(5 10 23/.72);backdrop-filt
 header .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:760px;margin:auto}
 h1{font-size:22px;line-height:1.1;margin:0;letter-spacing:.01em;display:flex;align-items:center;gap:10px}
 h1::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--y);box-shadow:var(--glow);flex:none}
+body.sb-ok h1::before{background:var(--ok);box-shadow:0 0 10px var(--ok)}body.sb-bad h1::before{background:var(--bad);box-shadow:0 0 10px var(--bad)}
 h2{font-size:19px;margin:0 0 10px}
 main{max-width:760px;margin:auto;padding:16px max(4vw,16px) 24px}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:rgb(5 10 23/.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom))}
@@ -220,7 +221,7 @@ details.fold>.in{padding:0 12px 12px}
     <div class="rows" id="lgBody"></div><button class="ghost more" id="lgMore" hidden>ดูเพิ่ม</button>
   </div></details>
   <details class="fold"><summary>ตั้งค่า</summary><div class="in">
-    <p class="note" id="usage"></p>
+    <p class="note" id="sbState"></p><p class="note" id="usage"></p>
     <button class="ghost del" id="reset">ล้างสต๊อกและประวัติทั้งหมด</button>
   </div></details>
 </div>
@@ -365,6 +366,7 @@ details.fold>.in{padding:0 12px 12px}
 <div class="modal" id="modal"><div><p id="mtext" style="margin-top:0"></p><input id="minput" class="minput" list="custList" autocomplete="off" hidden><div class="btns"><button class="del" id="myes">ยืนยัน</button><button id="mno">ยกเลิก</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
@@ -380,6 +382,11 @@ const fmt=n=>Number(n).toLocaleString('th-TH');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 
+/* ---------- ฐานข้อมูลกลาง (Supabase) ----------
+   ใส่ค่า 2 บรรทัดนี้เพื่อให้ทุกเครื่องใช้ข้อมูลชุดเดียวกัน (เว้นว่าง = เก็บในเครื่องเท่านั้น) */
+const SB_URL='https://augqlmvtbvaimgtgsjlf.supabase.co';
+const SB_KEY='sb_publishable_MQfFr9e1dVwF56gT3dGaWw_zVPVeXP5';
+const sb=(SB_URL.startsWith('https://')&&SB_KEY.length>20&&window.supabase)?window.supabase.createClient(SB_URL,SB_KEY):null;
 /* ---------- data ---------- */
 // เริ่มใช้งานจริง: ล้างข้อมูลทดลองครั้งเดียว (ชื่อพนักงานยังจำไว้)
 if(load('wms_ver','')!=='prod1'){['wms_lots','wms_log','wms_pick','wms_draft','pa_records','pa_master'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});store('wms_ver','prod1')}
@@ -398,6 +405,7 @@ log.forEach(r=>{if(r.lotNo==null){const l=lots.find(x=>x.id===r.lot);r.lotNo=l?l
 let pick=load('wms_pick',null);
 let draft=load('wms_draft',[]);
 let lotsV=0;
+const cloudErr=e=>(e&&(e.message||e.details||e.hint))||String(e);
 const saveAll=()=>{lotsV++;store('wms_lots',lots);store('wms_log',log);store('wms_pick',pick);store('wms_draft',draft)};
 saveAll();
 
@@ -504,7 +512,7 @@ $('donut').addEventListener('keydown',e=>{const p=e.target.closest('[data-z]');i
 $('legend').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)pickZone(b.dataset.z)});
 $('showAll').onclick=()=>{zoneSel=null;renderDash()};
 function reserveLot(id){const l=lots.find(x=>x.id===id);if(!l)return;
-  ask(`จอง ${l.sku} (${l.lot}) ${l.qty} ชิ้น ที่ ${l.loc} ให้ลูกค้า/โปรเจค (เว้นว่าง = ยกเลิกการจอง)`,v=>{l.cust=v;saveAll();renderCusts();renderDash();toast(v?`จองให้ ${v} แล้ว`:'ยกเลิกการจองแล้ว')},l.cust||'')}
+  ask(`จอง ${l.sku} (${l.lot}) ${l.qty} ชิ้น ที่ ${l.loc} ให้ลูกค้า/โปรเจค (เว้นว่าง = ยกเลิกการจอง)`,async v=>{if(sb){try{await rpc('wms_reserve',{p_lot_id:l.id,p_cust:v})}catch(e){toast(cloudErr(e),true);return}}l.cust=v;saveAll();renderCusts();renderDash();toast(v?`จองให้ ${v} แล้ว`:'ยกเลิกการจองแล้ว');if(sb)pullSoon()},l.cust||'')}
 $('locs').addEventListener('click',e=>{const rb=e.target.closest('[data-res]');if(rb){e.stopPropagation();reserveLot(rb.dataset.res);return}const b=e.target.closest('[data-loc]');if(!b)return;openLoc=openLoc===b.dataset.loc?null:b.dataset.loc;renderDash()});
 function renderSearch(){
   const q=U($('q').value);
@@ -531,10 +539,16 @@ function paSubmitLoc(){const v=U($('paLoc').value);if(!v){$('paW1').textContent=
 function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW2').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}
   if(U(v)===pa.loc){$('paW2').textContent='นี่คือ Location เดิม กรุณาสแกนบาร์โค้ดสินค้า';buzz([60,40,60]);$('paSku').select();return}
   pa.sku=v;paGo(3)}
-function paConfirm(){
+let busy=false;
+async function paConfirm(){
   const q=Number($('paQty').value);
   if(!Number.isInteger(q)||q<1){$('paW3').textContent='จำนวนต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป';return}
+  if(busy)return;
   const id=uid(),t=Date.now(),item=itemOf(pa.sku),lot=U($('paLot').value)||'LOT-'+ymd(t),cust=$('paCust').value.trim();
+  if(sb){busy=true;$('paOk').disabled=true;$('paW3').textContent='กำลังบันทึก...';
+    try{await rpc('wms_putaway',{p_id:id,p_loc:pa.loc,p_sku:pa.sku,p_item:item,p_lot:lot,p_qty:q,p_cust:cust,p_emp:user})}
+    catch(e){$('paW3').textContent='บันทึกไม่สำเร็จ: '+cloudErr(e);busy=false;$('paOk').disabled=false;return}
+    busy=false;$('paOk').disabled=false;pullSoon()}
   lots.push({id,t,loc:pa.loc,sku:pa.sku,item,qty:q,lot,cust});
   log.push({t,type:'IN',loc:pa.loc,sku:pa.sku,item,qty:q,lot:id,lotNo:lot,cust,by:user});renderWho();
   $('paCust').value='';renderCusts();
@@ -561,13 +575,20 @@ function renderPaHist(){
 $('paFold').addEventListener('toggle',()=>{paLimit=20;renderPaHist()});
 $('paMore').onclick=()=>{paLimit+=20;renderPaHist()};
 $('paHist').addEventListener('click',e=>{const b=e.target.closest('[data-undo]');if(!b)return;const r=log[+b.dataset.undo];
-  ask(`ยกเลิก Put-away ${r.sku} × ${r.qty} ที่ ${r.loc}?`,()=>{lots=lots.filter(l=>l.id!==r.lot);log.splice(log.indexOf(r),1);saveAll();renderPaHist()})});
+  ask(`ยกเลิก Put-away ${r.sku} × ${r.qty} ที่ ${r.loc}?`,async()=>{
+    if(sb){if(!r.id){toast('กำลังซิงค์ ลองอีกครั้งใน 2-3 วินาที',true);return}
+      try{await rpc('wms_undo_putaway',{p_movement_id:r.id})}catch(e){toast(cloudErr(e),true);return}}
+    lots=lots.filter(l=>l.id!==r.lot);log.splice(log.indexOf(r),1);saveAll();renderPaHist();if(sb)pullSoon()})});
 function renderMaster(){
   $('mCnt').textContent=`${fmt(master.length)} รายการ`;
   $('mast').innerHTML=master.map((m,i)=>`<tr><td><input data-i="${i}" data-k="sku" value="${esc(m.sku)}" aria-label="SKU"></td><td><input data-i="${i}" data-k="item" value="${esc(m.item)}" aria-label="Item ID"></td><td><button class="ghost del" data-mdel="${i}">ลบ</button></td></tr>`).join('')||'<tr><td colspan="3" class="empty">ยังไม่มีรายการ</td></tr>';
 }
 $('mast').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){master[+t.dataset.i][t.dataset.k]=t.value;store('pa_master',master)}});
-$('mast').addEventListener('click',e=>{const b=e.target.closest('[data-mdel]');if(!b)return;master.splice(+b.dataset.mdel,1);store('pa_master',master);renderMaster()});
+$('mast').addEventListener('change',async e=>{const t=e.target;if(!sb||!t.dataset.k)return;const m=master[+t.dataset.i];const sku=m.sku.trim();
+  try{if(m.orig&&m.orig!==sku){const {error}=await sb.from('items').delete().eq('sku',m.orig);if(error)throw error}
+    if(sku){const {error}=await sb.from('items').upsert({sku,item_id:m.item.trim(),updated_at:new Date().toISOString()});if(error)throw error;m.orig=sku}}
+  catch(err){toast('บันทึกตาราง SKU ไม่สำเร็จ: '+cloudErr(err),true)}});
+$('mast').addEventListener('click',async e=>{const b=e.target.closest('[data-mdel]');if(!b)return;const m=master[+b.dataset.mdel];if(sb&&m.orig){const {error}=await sb.from('items').delete().eq('sku',m.orig);if(error){toast(cloudErr(error),true);return}}master.splice(+b.dataset.mdel,1);store('pa_master',master);renderMaster()});
 $('addm').onclick=()=>{master.push({sku:'',item:''});store('pa_master',master);renderMaster();const ins=$('mast').querySelectorAll('input');ins[ins.length-2].focus()};
 
 /* ---------- pick ----------
@@ -688,12 +709,17 @@ function pkSubmitLoc(){const t=curTask(),v=U($('pkLoc').value);if(!v)return;
 function pkSubmitSku(){const t=curTask(),v=U($('pkScan').value);if(!v)return;
   if(v!==U(t.sku)&&v!==U(t.item)){$('pkW3').textContent=`ผิดสินค้า: สแกนได้ ${v} แต่ต้องหยิบ ${t.sku}`;buzz([80,50,80]);$('pkScan').select();return}
   buzz(60);$('pkQty').dataset.for='';pkGo(3)}
-function pkConfirm(){
+async function pkConfirm(){
   const t=curTask(),q=Number($('pkQty').value);
   if(!Number.isInteger(q)||q<0||q>t.qty){$('pkW4').textContent=`ใส่จำนวน 0 ถึง ${t.qty}`;return}
+  if(busy)return;
+  if(sb){busy=true;$('pkOk').disabled=true;$('pkW4').textContent='กำลังบันทึก...';
+    try{await rpc('wms_pick',{p_lot_id:t.lot,p_qty:q,p_need:t.qty,p_order:pick.no,p_cust:pick.cust||'',p_emp:user,p_scanned_at:t.scanAt?new Date(t.scanAt).toISOString():null,p_note:''})}
+    catch(e){$('pkW4').textContent='หยิบไม่สำเร็จ: '+cloudErr(e);busy=false;$('pkOk').disabled=false;pullSoon();return}
+    busy=false;$('pkOk').disabled=false;pullSoon()}
   const l=lots.find(x=>x.id===t.lot),have=l?l.qty:0;
-  if(have<q){$('pkW4').textContent=`ใน lot นี้เหลือแค่ ${have} ชิ้น`;$('pkQty').value=have;return}
-  if(l){l.qty-=q;if(l.qty<=0)lots.splice(lots.indexOf(l),1)}
+  if(!sb&&have<q){$('pkW4').textContent=`ใน lot นี้เหลือแค่ ${have} ชิ้น`;$('pkQty').value=have;return}
+  if(l){l.qty=Math.max(0,l.qty-q);if(l.qty<=0)lots.splice(lots.indexOf(l),1)}
   t.picked=q;
   log.push({t:Date.now(),type:'OUT',loc:t.loc,sku:t.sku,item:t.item,qty:q,ref:pick.no,cust:pick.cust||'',lot:t.lot,lotNo:t.lotNo,short:t.qty-q,by:user,scanned:t.scanAt?stamp(t.scanAt):''});
   toast(q<t.qty?`หยิบขาด ${t.qty-q} ชิ้น ที่ ${t.loc}`:`หยิบ ${t.sku} × ${q} (${t.lotNo}) จาก ${t.loc}`,q<t.qty);
@@ -707,7 +733,43 @@ $('pkQty').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('pkOk').onclick=()=>needUser(pkConfirm);
 document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>pkGo(+b.dataset.pk));
 $('pkFinish').onclick=()=>{pick=null;saveAll();$('pkNo').value=newOrderNo();$('pkCust').value='';renderPick();toast('ปิดใบหยิบแล้ว')};
-$('pkAbort').onclick=()=>ask('ยกเลิกงานที่ยังไม่ได้หยิบ? ของที่หยิบไปแล้วยังถูกตัดสต๊อกตามเดิม',()=>{pick.tasks.forEach(x=>{if(x.picked===null){x.picked=0;log.push({t:Date.now(),type:'OUT',loc:x.loc,sku:x.sku,item:x.item,qty:0,ref:pick.no,cust:pick.cust||'',lot:x.lot,lotNo:x.lotNo,short:x.qty,by:user,note:'ยกเลิก'})}});saveAll();renderRun()});
+$('pkAbort').onclick=()=>ask('ยกเลิกงานที่ยังไม่ได้หยิบ? ของที่หยิบไปแล้วยังถูกตัดสต๊อกตามเดิม',()=>{pick.tasks.forEach(x=>{if(x.picked===null){if(sb)rpc('wms_pick',{p_lot_id:x.lot,p_qty:0,p_need:x.qty,p_order:pick.no,p_cust:pick.cust||'',p_emp:user,p_scanned_at:null,p_note:'ยกเลิก'}).catch(()=>{});x.picked=0;log.push({t:Date.now(),type:'OUT',loc:x.loc,sku:x.sku,item:x.item,qty:0,ref:pick.no,cust:pick.cust||'',lot:x.lot,lotNo:x.lotNo,short:x.qty,by:user,note:'ยกเลิก'})}});saveAll();renderRun()});
+
+/* ---------- sync กับ Supabase ---------- */
+const fromLot=r=>({id:r.id,t:Date.parse(r.received_at),loc:r.loc,sku:r.sku,item:r.item_id,qty:r.qty,lot:r.lot_no,cust:r.reserved_for||''});
+const fromMv=r=>({id:r.id,t:Date.parse(r.at),type:r.type,loc:r.loc,sku:r.sku,item:r.item_id,qty:r.qty,lot:r.lot_id,lotNo:r.lot_no,cust:r.customer||'',ref:r.order_no||'',short:r.short_qty||0,by:r.employee||'',scanned:r.scanned_at?stamp(Date.parse(r.scanned_at)):'',note:r.note||''});
+async function fetchAll(table,order,asc,max){
+  let out=[],from=0;const step=1000;
+  for(;;){const {data,error}=await sb.from(table).select('*').order(order,{ascending:asc}).range(from,from+step-1);
+    if(error)throw error;out=out.concat(data);if(data.length<step||(max&&out.length>=max))break;from+=step}
+  return out;
+}
+function setSb(ok,msg){document.body.classList.toggle('sb-ok',!!ok);document.body.classList.toggle('sb-bad',!ok);$('sbState').textContent=msg}
+let pulling=false,pullAgain=false;
+async function pull(){
+  if(!sb)return;if(pulling){pullAgain=true;return}pulling=true;
+  try{
+    const [L,M,I]=await Promise.all([fetchAll('lots','received_at',true),fetchAll('movements','at',false,3000),fetchAll('items','sku',true)]);
+    lots=L.map(fromLot);log=M.map(fromMv).reverse();
+    if(!$('mast').contains(document.activeElement))master=I.map(r=>({sku:r.sku,item:r.item_id,orig:r.sku}));
+    saveAll();setSb(true,'เชื่อมฐานข้อมูลกลางแล้ว · อัปเดต '+stamp(Date.now()));
+    renderCusts();renderWho();
+    if(tab==='dashboard')renderDash();
+    if(tab==='putaway'){renderPaHist();if(!$('mast').contains(document.activeElement))renderMaster()}
+    if(tab==='pick'&&!pick)renderPick();
+  }catch(e){setSb(false,'เชื่อมฐานข้อมูลไม่ได้: '+cloudErr(e))}
+  pulling=false;if(pullAgain){pullAgain=false;pull()}
+}
+const pullSoon=debounce(pull,500);
+async function rpc(fn,args){const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data}
+if(sb){
+  setSb(true,'กำลังเชื่อมฐานข้อมูลกลาง...');
+  pull();
+  try{sb.channel('wms').on('postgres_changes',{event:'*',schema:'public'},()=>pullSoon()).subscribe()}catch(e){}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullSoon()});
+  window.addEventListener('online',()=>pullSoon());
+  $('reset').hidden=true;
+}else{$('sbState').textContent='ยังไม่ได้เชื่อมฐานข้อมูลกลาง: ข้อมูลเก็บในเครื่องนี้เท่านั้น'}
 
 /* ---------- camera ----------
    เปิดกล้องเองด้วย getUserMedia + <video playsinline muted> (iOS Safari ต้องมี)
@@ -804,6 +866,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('camModal').class
 let dl=null;
 if(typeof claude!=='undefined'&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
 $('exp').onclick=async()=>{
+  let log0=log;
+  if(sb){toast('กำลังดึงข้อมูลทั้งหมด...');try{log0=(await fetchAll('movements','at',true)).map(fromMv)}catch(e){toast('ดึงข้อมูลไม่สำเร็จ: '+cloudErr(e),true);return}}
+  const log=log0;
   if(!log.length){toast('ยังไม่มีข้อมูลให้ Export',true);return}
   if(typeof XLSX==='undefined'){toast('โหลดตัวสร้าง Excel ไม่สำเร็จ ตรวจอินเทอร์เน็ต',true);return}
   const stock=lots.slice().sort((a,b)=>a.loc.localeCompare(b.loc,undefined,{numeric:true})||a.sku.localeCompare(b.sku)||a.t-b.t).map(l=>({'SKU / บาร์โค้ด':l.sku,'Item ID':itemOf(l.sku),'จำนวน':l.qty,'Location':l.loc,'Lot':l.lot,'วันที่รับเข้า':dmy(l.t),'จองให้':l.cust||''}));
