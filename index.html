@@ -189,20 +189,19 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
       <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="กราฟวงกลมจำนวน location ต่อโซน"></svg>
       <div class="legend" id="legend"></div>
     </div>
-    <p class="note">กดที่ชิ้นในกราฟหรือชื่อโซน เพื่อดูรายการ location และจำนวนชิ้นในแต่ละที่</p>
   </div>
   <section>
     <div class="bar"><h2 id="locTitle">Location ทั้งหมด</h2><button class="ghost" id="showAll" hidden>ดูทุกโซน</button></div>
     <div class="locs" id="locs"></div>
   </section>
   <section>
-    <h2>ค้นหาว่าสินค้าอยู่ที่ไหน</h2>
-    <div class="inrow"><input id="q" autocomplete="off" spellcheck="false" placeholder="พิมพ์หรือสแกน SKU / Item ID"><button class="cam" data-cam="q" aria-label="สแกนค้นหาด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
+    <h2>ค้นหาสินค้า</h2>
+    <div class="inrow"><input id="q" autocomplete="off" spellcheck="false" placeholder="SKU / Item ID"><button class="cam" data-cam="q" aria-label="สแกนค้นหาด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
     <div id="qres" class="locs" style="margin-top:8px"></div>
   </section>
   <section>
     <div class="bar"><h2>Log การทำงาน</h2><span class="note" id="lgCnt"></span></div>
-    <div class="lgbar"><input id="lgQ" autocomplete="off" placeholder="กรอง: พนักงาน, SKU, location, ออเดอร์"><select id="lgType" aria-label="ประเภท"><option value="">ทั้งหมด</option><option value="IN">เก็บเข้า</option><option value="OUT">หยิบออก</option></select></div>
+    <div class="lgbar"><input id="lgQ" autocomplete="off" placeholder="ค้นหาใน log"><select id="lgType" aria-label="ประเภท"><option value="">ทั้งหมด</option><option value="IN">เก็บเข้า</option><option value="OUT">หยิบออก</option></select></div>
     <table class="stack"><thead><tr><th>เวลา</th><th>พนักงาน</th><th>ประเภท</th><th>SKU</th><th>Lot</th><th>Location</th><th>จำนวน</th><th>ออเดอร์</th></tr></thead><tbody id="lgBody"></tbody></table>
   </section>
   <section>
@@ -217,13 +216,12 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
     <div id="pa1">
       <span class="tag">ขั้น 1</span>
       <div class="big">สแกน Location</div>
-      <p class="hint">ยิงด้วยเครื่องสแกน, กดปุ่มกล้อง หรือพิมพ์แล้วกด Enter</p>
       <div class="inrow"><input id="paLoc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น A-01-02"><button class="cam" data-cam="paLoc" aria-label="สแกน Location ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <p class="warn" id="paW1"></p>
     </div>
     <div id="pa2" hidden>
       <span class="tag">ขั้น 2</span>
-      <div class="big">สแกน SKU / บาร์โค้ดสินค้า</div>
+      <div class="big">สแกน SKU</div>
       <dl class="summary"><dt>Location</dt><dd id="pa2loc"></dd></dl>
       <div class="inrow"><input id="paSku" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น 8851234567890"><button class="cam" data-cam="paSku" aria-label="สแกน SKU ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <p class="warn" id="paW2"></p>
@@ -236,8 +234,8 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
       <div class="qty"><button data-step="paQty,-1" aria-label="ลด">−</button><input id="paQty" type="number" inputmode="numeric" min="1" step="1" value="1"><button data-step="paQty,1" aria-label="เพิ่ม">+</button></div>
       <label class="note" for="paLot">Lot</label>
       <div class="inrow"><input id="paLot" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น LOT-261207"><button class="cam" data-cam="paLot" aria-label="สแกน Lot ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
-      <label class="note" for="paCust">จองให้ลูกค้า / โปรเจค (ไม่บังคับ)</label>
-      <input id="paCust" list="custList" autocomplete="off" placeholder="เว้นว่าง = ของทั่วไป หยิบตาม FIFO">
+      <label class="note" for="paCust">จองให้ลูกค้า</label>
+      <input id="paCust" list="custList" autocomplete="off" placeholder="ไม่บังคับ">
       <p class="warn" id="paW3"></p>
       <button class="go" id="paOk" style="margin-top:8px">ยืนยัน Put-away</button>
       <div class="btns"><button class="ghost" data-pa="2">← สแกน SKU ใหม่</button><button class="ghost del" id="paCancel">ยกเลิกทั้งหมด</button></div>
@@ -246,12 +244,11 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
   <section>
     <h2>ประวัติ Put-away (<span id="paCnt">0</span>)</h2>
     <table class="stack"><thead><tr><th>เวลา</th><th>Location</th><th>SKU</th><th>Lot</th><th>จำนวน</th><th>จองให้</th><th></th></tr></thead><tbody id="paHist"></tbody></table>
-    <p class="note">ยกเลิกได้เฉพาะรายการที่ยังไม่ถูกหยิบออก</p>
   </section>
   <section>
     <div class="bar"><h2>ตารางจับคู่ SKU → Item ID</h2><button id="addm">+ เพิ่มรายการ</button></div>
     <table><thead><tr><th>SKU / บาร์โค้ด</th><th>Item ID</th><th></th></tr></thead><tbody id="mast"></tbody></table>
-    <p class="note">ข้อมูลตั้งต้นเป็นตัวอย่างสำหรับเดโม แก้ไขได้ ถ้า SKU ไม่อยู่ในตาราง ระบบจะใช้ SKU เป็น Item ID แทน</p>
+    <p class="note">ข้อมูลตัวอย่าง · ไม่มีในตาราง = ใช้ SKU แทน</p>
   </section>
 </div>
 
@@ -260,12 +257,11 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
   <div id="pkNew">
     <div class="card">
       <span class="tag">สร้างใบหยิบ</span>
-      <div class="big">ใส่รายการที่ต้องหยิบ</div>
-      <p class="hint">ขั้นนี้สแกนแค่ SKU ระบบจะโชว์ทุก location และ lot ที่มีของ แล้วเลือกให้ตาม FIFO (เข้าก่อนออกก่อน) ถ้าต้องการเลือกเอง แก้จำนวนในแต่ละแถวได้ ตอนหยิบจริงต้องสแกน location และสินค้าทุกรายการ ระบบจะบันทึก log ว่าพนักงานคนไหนหยิบอะไรจากที่ไหน</p>
+      
       <label class="note" for="pkNo">เลขที่ออเดอร์</label>
       <input id="pkNo" autocomplete="off" style="margin-bottom:10px">
-      <label class="note" for="pkCust">ลูกค้า / โปรเจค (ไม่บังคับ)</label>
-      <input id="pkCust" list="custList" autocomplete="off" placeholder="ถ้ามีของที่จองไว้ให้ลูกค้านี้ ระบบจะดึงมาก่อน" style="margin-bottom:10px">
+      <label class="note" for="pkCust">ลูกค้า / โปรเจค</label>
+      <input id="pkCust" list="custList" autocomplete="off" placeholder="ไม่บังคับ" style="margin-bottom:10px">
       <label class="note" for="pkSku">SKU</label>
       <div class="inrow"><input id="pkSku" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="สแกนหรือพิมพ์ SKU"><button class="cam" data-cam="pkSku" aria-label="สแกน SKU ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <label class="note" for="pkQ" style="display:block;margin-top:10px">จำนวนที่ต้องการ</label>
@@ -294,7 +290,7 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
       <div id="pk1">
         <span class="tag">ขั้น 1 ไปที่</span>
         <div class="target" id="pk1loc"></div>
-        <p class="hint" id="pk1hint">สแกนป้าย location เพื่อยืนยันว่ามาถูกที่</p>
+        <p class="hint" id="pk1hint"></p>
         <div class="inrow"><input id="pkLoc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="สแกน Location"><button class="cam" data-cam="pkLoc" aria-label="สแกน Location ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
         <p class="warn" id="pkW2"></p>
       </div>
@@ -311,7 +307,6 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
         <span class="tag">ขั้น 3 ยืนยันจำนวน</span>
         <dl class="summary"><dt>Location</dt><dd id="pk3loc"></dd><dt>SKU</dt><dd id="pk3sku"></dd><dt>Lot</dt><dd id="pk3lot"></dd><dt>Item ID</dt><dd id="pk3item"></dd><dt>ต้องหยิบ</dt><dd id="pk3need"></dd></dl>
         <div class="qty"><button data-step="pkQty,-1" aria-label="ลด">−</button><input id="pkQty" type="number" inputmode="numeric" min="0" step="1"><button data-step="pkQty,1" aria-label="เพิ่ม">+</button></div>
-        <p class="note">ถ้าของไม่พอ ใส่จำนวนที่หยิบได้จริง ระบบจะบันทึกเป็นหยิบขาด (short pick)</p>
         <p class="warn" id="pkW4"></p>
         <button class="go" id="pkOk">ยืนยันหยิบ</button>
         <div class="btns"><button class="ghost" data-pk="2">← สแกนสินค้าใหม่</button></div>
@@ -324,7 +319,7 @@ select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px so
       </div>
     </div>
     <section>
-      <h2>Pick list (เรียงตามเส้นทาง)</h2>
+      <h2>Pick list</h2>
       <div class="tasks" id="pkTasks"></div>
       <div class="btns"><button class="ghost del" id="pkAbort">ยกเลิกงานที่เหลือ</button></div>
     </section>
@@ -452,7 +447,7 @@ function renderDash(){
   const defs='<defs><filter id="gl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
   if(!st.length){
     svg.innerHTML=defs+'<circle cx="100" cy="100" r="74" fill="none" stroke="var(--trk)" stroke-width="32"/><text x="100" y="98" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor">0</text><text x="100" y="122" text-anchor="middle" font-size="13" fill="var(--mute)">location</text>';
-    $('legend').innerHTML='<p class="note">ยังไม่มี location เริ่มที่แท็บ Put-away</p>';
+    $('legend').innerHTML='<p class="note">ยังไม่มี location</p>';
   }else{
     let a=0;const tot=st.length;
     svg.innerHTML=defs+zl.map(z=>{const a0=a,a1=a+z.locs.length/tot*Math.PI*2;a=a1;const on=zoneSel===z.z;return `<path d="${arc(100,100,on?54:58,on?98:90,a0,a1)}" fill="${z.c}" stroke="#050a17" stroke-width="2" filter="url(#gl)" opacity="${zoneSel&&!on?.3:1}" tabindex="0" role="button" data-z="${esc(z.z)}" aria-label="โซน ${esc(z.z)} ${z.locs.length} location"></path>`}).join('')
@@ -501,7 +496,7 @@ function paGo(n){
   ['paW1','paW2','paW3'].forEach(w=>$(w).textContent='');
   if(n===1){$('paLoc').value='';$('paLoc').focus()}
   if(n===2){$('pa2loc').textContent=pa.loc;$('paSku').value='';$('paSku').focus()}
-  if(n===3){if(!$('paLot').value)$('paLot').value='LOT-'+ymd(Date.now());renderCusts();$('pa3loc').textContent=pa.loc;$('pa3sku').textContent=pa.sku;$('pa3item').textContent=itemOf(pa.sku)+(isMapped(pa.sku)?'':' (ไม่พบในตาราง ใช้ SKU แทน)');$('paQty').value=1;$('paQty').focus();$('paQty').select()}
+  if(n===3){if(!$('paLot').value)$('paLot').value='LOT-'+ymd(Date.now());renderCusts();$('pa3loc').textContent=pa.loc;$('pa3sku').textContent=pa.sku;$('pa3item').textContent=itemOf(pa.sku);$('paQty').value=1;$('paQty').focus();$('paQty').select()}
 }
 function paSubmitLoc(){const v=U($('paLoc').value);if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ Location';return}pa.loc=v;paGo(2)}
 function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW2').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}
@@ -565,7 +560,7 @@ function renderOpts(){
   if(!opts.length){el.innerHTML='<p class="warn">ไม่มี SKU นี้ในคลัง</p>';return}
   const okSum=opts.filter(o=>o.ok).reduce((a,o)=>a+o.avail,0),sel=opts.reduce((a,o)=>a+o.take,0);
   const firstFifo=opts.find(o=>o.ok&&o.avail>0);
-  el.innerHTML=`<div class="optHead"><span>${esc(itemOf(sku))} · หยิบได้ ${fmt(okSum)} ชิ้น · เลือกแล้ว <b style="color:var(--y)">${fmt(sel)}</b></span>${optManual?'<button class="ghost" id="optAuto">กลับไปใช้ FIFO</button>':'<span class="chip fifo">FIFO อัตโนมัติ</span>'}</div>
+  el.innerHTML=`<div class="optHead"><span>${esc(itemOf(sku))} · มี ${fmt(okSum)} · เลือก <b style="color:var(--y)">${fmt(sel)}</b></span>${optManual?'<button class="ghost" id="optAuto">ใช้ FIFO</button>':'<span class="chip fifo">FIFO</span>'}</div>
   <div class="opts">${opts.map((o,i)=>`<div class="opt ${o.take>0?'sel':''} ${o.ok?'':'off'}"><div><b>${esc(o.l.loc)}</b> ${o===firstFifo?'<span class="chip fifo">FIFO</span>':''} ${o.l.cust?`<span class="chip ${o.ok?'res':'lock'}">${o.ok?'จองให้ลูกค้านี้':'จองให้ '+esc(o.l.cust)}</span>`:''}<small>${esc(o.l.lot)} · รับ ${dmy(o.l.t)} · มี ${fmt(o.avail)} ชิ้น</small></div>
   ${o.ok&&o.avail>0?`<div class="take"><button data-ot="${i},-1" aria-label="ลด">−</button><input data-oi="${i}" type="number" inputmode="numeric" min="0" max="${o.avail}" value="${o.take}" aria-label="จำนวนที่หยิบจาก ${esc(o.l.loc)}"><button data-ot="${i},1" aria-label="เพิ่ม">+</button></div>`:'<span class="note">หยิบไม่ได้</span>'}</div>`).join('')}</div>`;
 }
@@ -627,7 +622,7 @@ function pkFocus(){if(!pick){$('pkSku').focus();return}const f={1:'pkLoc',2:'pkS
 function hereHtml(t){
   const at=lots.filter(l=>l.loc===t.loc&&U(l.sku)===U(t.sku)).sort((a,b)=>a.t-b.t);
   const tot=at.reduce((a,l)=>a+l.qty,0);
-  return `<b>ที่ ${esc(t.loc)} มี ${esc(t.sku)} ทั้งหมด ${fmt(tot)} ชิ้น</b>`+at.map(l=>`<div class="${l.id===t.lot?'me':''}"><span>${l.id===t.lot?'▶ ':''}${esc(l.lot)} · รับ ${dmy(l.t)} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น</span></div>`).join('')+(at.length>1?'<div class="note">หยิบจาก lot ที่มีลูกศร ▶ เท่านั้น</div>':'');
+  return `<b>ในช่องนี้ ${fmt(tot)} ชิ้น</b>`+at.map(l=>`<div class="${l.id===t.lot?'me':''}"><span>${l.id===t.lot?'▶ ':''}${esc(l.lot)} · รับ ${dmy(l.t)} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น</span></div>`).join('');
 }
 function renderRun(){
   const n=pick.tasks.length,done=pick.tasks.filter(t=>t.picked!==null).length,t=curTask();
@@ -644,7 +639,7 @@ function renderRun(){
     $('pkSum').innerHTML=`<dt>ออเดอร์</dt><dd>${esc(pick.no)}</dd>${pick.cust?`<dt>ลูกค้า</dt><dd>${esc(pick.cust)}</dd>`:''}<dt>ต้องหยิบ</dt><dd>${fmt(want)} ชิ้น</dd><dt>หยิบได้</dt><dd>${fmt(got)} ชิ้น</dd><dt>ขาด</dt><dd style="color:${want-got?'var(--bad)':'inherit'}">${fmt(want-got)} ชิ้น</dd>`;
   }else{
     $('pk1loc').textContent=t.loc;$('pkLoc').value='';
-    $('pk1hint').textContent=`ไปหยิบ ${t.sku} (${t.lotNo}) ${fmt(t.qty)} ชิ้น · สแกนป้าย location เพื่อยืนยันว่ามาถูกที่`;
+    $('pk1hint').textContent=`${t.sku} · ${t.lotNo} · ${fmt(t.qty)} ชิ้น`;
     $('pk2sku').textContent=t.sku;$('pk2loc').textContent=t.loc;$('pk2lot').textContent=t.lotNo;$('pk2item').textContent=t.item;$('pk2qty').textContent=fmt(t.qty)+' ชิ้น';$('pkScan').value='';
     $('pk2here').innerHTML=hereHtml(t);
     $('pk3loc').textContent=t.loc;$('pk3sku').textContent=t.sku;$('pk3lot').textContent=t.lotNo;$('pk3item').textContent=t.item;$('pk3need').textContent=fmt(t.qty)+' ชิ้น';
@@ -753,7 +748,7 @@ async function openCam(target){
     await video.play();
     try{const tr=stream.getVideoTracks()[0],c=tr.getCapabilities&&tr.getCapabilities();if(c&&c.focusMode&&c.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
     m.classList.add('live');
-    $('camMsg').textContent='นำบาร์โค้ดมาไว้ในกรอบ ให้เส้นแดงพาดกลางแท่งบาร์โค้ด';
+    $('camMsg').textContent='เล็งบาร์โค้ดในกรอบ';
     scanLoop();
   }catch(e){
     await stopCam();
