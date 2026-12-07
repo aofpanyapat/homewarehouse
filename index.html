@@ -109,10 +109,8 @@ td input{font-size:16px;padding:8px}
 /* camera: เต็มจอ มืดรอบนอก ช่องใสตรงกลาง */
 .cammodal{position:fixed;inset:0;z-index:10;background:#000;display:none;color:#fff;overflow:hidden}
 .cammodal.show{display:block}
-#reader{position:absolute;inset:0;overflow:hidden;border:0!important}
-#reader video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
-#reader img,#reader #qr-shaded-region{display:none!important}
-.cammodal.fail #reader{display:none}
+#camVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0}
+.cammodal.fail #camVideo{display:none}
 .camtop{position:absolute;top:0;left:0;right:0;z-index:3;display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;text-align:center}
 #camTitle{grid-column:2;font:700 20px/1.2 "Chakra Petch","IBM Plex Sans Thai",sans-serif;color:#fff;text-shadow:0 1px 6px rgb(0 0 0/.6)}
 #camClose{grid-column:3;background:transparent;border:0;color:#fff;padding:6px;display:grid;place-items:center}
@@ -303,9 +301,9 @@ td input{font-size:16px;padding:8px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ic-cam" viewBox="0 0 24 24"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol></svg>
 
 <div class="cammodal" id="camModal" role="dialog" aria-label="สแกนบาร์โค้ด">
-  <div id="reader"></div>
+  <video id="camVideo" playsinline muted autoplay disablepictureinpicture></video>
   <div class="camtop"><span id="camTitle"></span><button id="camClose" aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M5 5l14 14M19 5 5 19"/></svg></button></div>
-  <div class="aim"><b></b><b></b><b></b><b></b><i></i></div>
+  <div class="aim" id="aim"><b></b><b></b><b></b><b></b><i></i></div>
   <p id="camMsg"></p>
   <div class="camres" id="camRes" hidden>
     <span>อ่านได้</span>
@@ -317,7 +315,7 @@ td input{font-size:16px;padding:8px}
 <div class="modal" id="modal"><div><p id="mtext" style="margin-top:0"></p><div class="btns"><button class="del" id="myes">ยืนยัน</button><button id="mno">ยกเลิก</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -575,43 +573,86 @@ document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>pkGo(+b.dataset.
 $('pkFinish').onclick=()=>{pick=null;saveAll();$('pkNo').value=newOrderNo();renderPick();toast('ปิดใบหยิบแล้ว')};
 $('pkAbort').onclick=()=>ask('ยกเลิกงานที่ยังไม่ได้หยิบ? ของที่หยิบไปแล้วยังถูกตัดสต๊อกตามเดิม',()=>{pick.tasks.forEach(x=>{if(x.picked===null){x.picked=0;log.push({t:Date.now(),type:'OUT',loc:x.loc,sku:x.sku,item:x.item,qty:0,ref:pick.no,short:x.qty})}});saveAll();renderRun()});
 
-/* ---------- camera ---------- */
-let qr=null,camTarget=null,camBusy=false;
+/* ---------- camera ----------
+   เปิดกล้องเองด้วย getUserMedia + <video playsinline muted> (iOS Safari ต้องมี)
+   ตัดภาพเฉพาะในกรอบมาอ่าน: ใช้ BarcodeDetector ถ้าเครื่องมี (Android), ไม่มีก็ใช้ ZXing (iPhone) */
+let camTarget=null,camBusy=false,stream=null,camPaused=false,loopT=null,zr=null,detector=null,camVal='';
 const CAMDONE={paLoc:paSubmitLoc,paSku:paSubmitSku,pkSku:pkSkuEntered,pkLoc:pkSubmitLoc,pkScan:pkSubmitSku,q:renderSearch};
 const CAMTITLE={paLoc:'สแกน Location',paSku:'สแกนบาร์โค้ดสินค้า',pkSku:'สแกนบาร์โค้ดสินค้า',pkLoc:'สแกน Location',pkScan:'สแกนบาร์โค้ดสินค้า',q:'สแกนเพื่อค้นหา'};
-const FMT=()=>{const F=window.Html5QrcodeSupportedFormats;return F?['QR_CODE','EAN_13','EAN_8','UPC_A','UPC_E','CODE_128','CODE_39','CODE_93','ITF','CODABAR','DATA_MATRIX'].map(k=>F[k]).filter(x=>x!==undefined):undefined};
-function getQr(){if(!qr&&window.Html5Qrcode)qr=new Html5Qrcode('reader',{formatsToSupport:FMT(),verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});return qr}
-async function stopCam(){$('camModal').classList.remove('live');try{qr&&qr.getState&&qr.getState()===3&&qr.resume()}catch(e){}if(qr&&qr.isScanning){try{await qr.stop()}catch(e){}}try{qr&&qr.clear()}catch(e){}}
-let camVal='';
+const ZF=['QR_CODE','EAN_13','EAN_8','UPC_A','UPC_E','CODE_128','CODE_39','CODE_93','ITF','CODABAR','DATA_MATRIX'];
+const BDF=['qr_code','ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','data_matrix'];
+const video=$('camVideo'),cv=document.createElement('canvas');let cx=null;
+function getZ(){
+  if(!zr&&window.ZXing){const Z=window.ZXing,h=new Map();
+    h.set(Z.DecodeHintType.POSSIBLE_FORMATS,ZF.map(k=>Z.BarcodeFormat[k]).filter(x=>x!==undefined));
+    h.set(Z.DecodeHintType.TRY_HARDER,true);
+    zr=new Z.MultiFormatReader();zr.setHints(h)}
+  return zr;
+}
+function cropRect(){ // กรอบบนจอ -> พิกเซลของวิดีโอ (คิด object-fit:cover)
+  const vw=video.videoWidth,vh=video.videoHeight,vr=video.getBoundingClientRect(),a=$('aim').getBoundingClientRect();
+  const s=Math.max(vr.width/vw,vr.height/vh),ox=(vr.width-vw*s)/2,oy=(vr.height-vh*s)/2;
+  let x=(a.left-vr.left-ox)/s,y=(a.top-vr.top-oy)/s,w=a.width/s,h=a.height/s;
+  x=Math.max(0,x);y=Math.max(0,y);w=Math.min(vw-x,w);h=Math.min(vh-y,h);
+  return (w>20&&h>20)?{x,y,w,h}:{x:0,y:0,w:vw,h:vh};
+}
+async function scanOnce(){
+  if(!video.videoWidth||video.readyState<2)return null;
+  const {x,y,w,h}=cropRect(),k=Math.min(1,960/w);
+  cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  cx=cx||cv.getContext('2d',{willReadFrequently:true});
+  cx.drawImage(video,x,y,w,h,0,0,cv.width,cv.height);
+  if(detector){try{const r=await detector.detect(cv);if(r.length)return r[0].rawValue}catch(e){detector=null}}
+  const rd=getZ();if(!rd)return null;
+  const Z=window.ZXing;
+  try{return rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(cv)))).getText()}
+  catch(e){return null}finally{try{rd.reset()}catch(e){}}
+}
+function scanLoop(){
+  clearTimeout(loopT);if(!stream||camPaused)return;
+  scanOnce().then(t=>{if(t)gotCode(t)}).catch(()=>{}).finally(()=>{if(stream&&!camPaused)loopT=setTimeout(scanLoop,100)});
+}
+async function stopCam(){
+  clearTimeout(loopT);camPaused=false;$('camModal').classList.remove('live');
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  try{video.pause();video.srcObject=null}catch(e){}
+}
 function gotCode(text){
   const v=String(text).trim();const m=$('camModal');
   if(!v||!m.classList.contains('show')||m.classList.contains('hit'))return;
-  camVal=v;buzz(80);
-  try{qr&&qr.isScanning&&qr.pause(true)}catch(e){}
+  camVal=v;camPaused=true;clearTimeout(loopT);buzz(80);
   m.classList.add('hit');$('camCode').textContent=v;$('camRes').hidden=false;$('camMsg').hidden=true;
   $('camOk').focus();
 }
 function camAccept(){const v=camVal;closeCam();$(camTarget).value=v;(CAMDONE[camTarget]||(()=>{}))()}
-function camRescan(){const m=$('camModal');m.classList.remove('hit');$('camRes').hidden=true;$('camMsg').hidden=false;camVal='';try{qr&&qr.resume()}catch(e){}}
+function camRescan(){const m=$('camModal');m.classList.remove('hit');$('camRes').hidden=true;$('camMsg').hidden=false;camVal='';camPaused=false;scanLoop()}
 async function openCam(target){
-  if(camBusy)return;camBusy=true;camTarget=target;camVal='';
+  if(camBusy)return;camBusy=true;camTarget=target;camVal='';camPaused=false;
   const m=$('camModal');
   m.classList.remove('fail','live','hit');$('camRes').hidden=true;$('camMsg').hidden=false;
   $('camTitle').textContent=CAMTITLE[target]||'สแกนบาร์โค้ด';
   $('camMsg').textContent='กำลังเปิดกล้อง...';
   m.classList.add('show');
-  const q=getQr();
-  if(!q){$('camMsg').textContent='โหลดตัวอ่านบาร์โค้ดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่';m.classList.add('fail');camBusy=false;return}
-  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    $('camMsg').textContent='หน้านี้เปิดกล้องสดไม่ได้ ต้องเปิดแอปจากลิงก์ https:// ใน Safari หรือ Chrome (ไม่ใช่ตัวพรีวิวไฟล์หรือในแอป Claude)';m.classList.add('fail');camBusy=false;return}
+  const fail=t=>{$('camMsg').textContent=t;m.classList.add('fail');camBusy=false};
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
+    return fail('หน้านี้เปิดกล้องสดไม่ได้ ต้องเปิดแอปจากลิงก์ https:// ใน Safari หรือ Chrome (ไม่ใช่ตัวพรีวิวไฟล์หรือในแอป Claude)');
+  if(!detector&&'BarcodeDetector' in window){try{const sup=await BarcodeDetector.getSupportedFormats();const f=BDF.filter(x=>sup.includes(x));if(f.length)detector=new BarcodeDetector({formats:f})}catch(e){detector=null}}
+  if(!detector&&!getZ())return fail('โหลดตัวอ่านบาร์โค้ดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าใหม่');
   try{
-    await q.start({facingMode:'environment'},{fps:15},gotCode,()=>{});
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(!m.classList.contains('show')){await stopCam();camBusy=false;return}
+    video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.muted=true;
+    video.srcObject=stream;
+    await new Promise(res=>{if(video.readyState>=1)res();else video.onloadedmetadata=()=>res()});
+    await video.play();
+    try{const tr=stream.getVideoTracks()[0],c=tr.getCapabilities&&tr.getCapabilities();if(c&&c.focusMode&&c.focusMode.includes('continuous'))await tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
     m.classList.add('live');
     $('camMsg').textContent='นำบาร์โค้ดมาไว้ในกรอบ ให้เส้นแดงพาดกลางแท่งบาร์โค้ด';
+    scanLoop();
   }catch(e){
-    m.classList.add('fail');
+    await stopCam();
     const msg=String(e&&(e.name||e)||'');
-    $('camMsg').textContent=/NotAllowed|Permission/i.test(msg)?'ยังไม่ได้อนุญาตให้ใช้กล้อง: ไปที่ ตั้งค่า > Safari > กล้อง แล้วเลือก "อนุญาต" จากนั้นลองใหม่':'เปิดกล้องสดไม่ได้ในหน้านี้ ต้องเปิดแอปจากลิงก์ https:// ใน Safari หรือ Chrome';
+    return fail(/NotAllowed|Permission/i.test(msg)?'ยังไม่ได้อนุญาตให้ใช้กล้อง: ไปที่ ตั้งค่า > Safari > กล้อง แล้วเลือก "อนุญาต" จากนั้นโหลดหน้าใหม่':/NotReadable|TrackStart/i.test(msg)?'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปกล้องอื่นแล้วลองใหม่':'เปิดกล้องไม่สำเร็จ ('+msg+') ลองโหลดหน้าใหม่');
   }
   camBusy=false;
 }
@@ -620,6 +661,7 @@ document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>openCam(b.datas
 $('camClose').onclick=()=>{closeCam();const i=$(camTarget);i&&i.focus()};
 $('camOk').onclick=camAccept;
 $('camAgain').onclick=camRescan;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('camModal').classList.contains('show'))closeCam()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('camModal').classList.contains('show'))closeCam()});
 
 /* ---------- export ---------- */
