@@ -119,6 +119,15 @@ td input{font-size:16px;padding:8px}
 .here div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
 .here .me{color:var(--y);font-weight:700}
 .minput{margin:4px 0 6px}
+/* employee + log */
+header .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#who{display:flex;align-items:center;gap:6px;background:rgb(34 211 238/.08);border-color:rgb(34 211 238/.45);color:var(--ink);max-width:46vw}
+#who svg{width:18px;height:18px;color:var(--y);flex:none}
+#who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#who.none{border-color:var(--bad);color:#ff8ba0}
+.lgbar{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;margin-bottom:8px}
+select{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#050c20;color:var(--ink)}
+.chip.in{color:var(--y);border-color:rgb(34 211 238/.5)}.chip.out{color:#ffb86b;border-color:rgb(255 184 107/.5)}
 /* pick */
 .tasks{display:flex;flex-direction:column;gap:4px;margin-top:10px}
 .task{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgb(8 17 42/.85);border:1px solid var(--line);font-size:14px}
@@ -163,7 +172,7 @@ td input{font-size:16px;padding:8px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div class="row"><h1 id="ttl">WMS เดโม</h1><button class="pri" id="exp">Export to Excel</button></div></header>
+<header><div class="row"><h1 id="ttl">WMS เดโม</h1><div class="acts"><button id="who" aria-label="เปลี่ยนพนักงาน"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span id="whoName"></span></button><button class="pri" id="exp">Export to Excel</button></div></div></header>
 <main>
 
 <!-- ============ DASHBOARD ============ -->
@@ -190,6 +199,11 @@ td input{font-size:16px;padding:8px}
     <h2>ค้นหาว่าสินค้าอยู่ที่ไหน</h2>
     <div class="inrow"><input id="q" autocomplete="off" spellcheck="false" placeholder="พิมพ์หรือสแกน SKU / Item ID"><button class="cam" data-cam="q" aria-label="สแกนค้นหาด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
     <div id="qres" class="locs" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <div class="bar"><h2>Log การทำงาน</h2><span class="note" id="lgCnt"></span></div>
+    <div class="lgbar"><input id="lgQ" autocomplete="off" placeholder="กรอง: พนักงาน, SKU, location, ออเดอร์"><select id="lgType" aria-label="ประเภท"><option value="">ทั้งหมด</option><option value="IN">เก็บเข้า</option><option value="OUT">หยิบออก</option></select></div>
+    <table class="stack"><thead><tr><th>เวลา</th><th>พนักงาน</th><th>ประเภท</th><th>SKU</th><th>Lot</th><th>Location</th><th>จำนวน</th><th>ออเดอร์</th></tr></thead><tbody id="lgBody"></tbody></table>
   </section>
   <section>
     <div class="bar"><h2>ข้อมูลเดโม</h2><button class="ghost del" id="reset">ล้างสต๊อกและประวัติทั้งหมด</button></div>
@@ -247,7 +261,7 @@ td input{font-size:16px;padding:8px}
     <div class="card">
       <span class="tag">สร้างใบหยิบ</span>
       <div class="big">ใส่รายการที่ต้องหยิบ</div>
-      <p class="hint">ขั้นนี้สแกนแค่ SKU ระบบจะโชว์ทุก location และ lot ที่มีของ แล้วเลือกให้ตาม FIFO (เข้าก่อนออกก่อน) ถ้าต้องการเลือกเอง แก้จำนวนในแต่ละแถวได้ ตอนหยิบจริงค่อยสแกน location ยืนยัน</p>
+      <p class="hint">ขั้นนี้สแกนแค่ SKU ระบบจะโชว์ทุก location และ lot ที่มีของ แล้วเลือกให้ตาม FIFO (เข้าก่อนออกก่อน) ถ้าต้องการเลือกเอง แก้จำนวนในแต่ละแถวได้ ตอนหยิบจริงต้องสแกน location และสินค้าทุกรายการ ระบบจะบันทึก log ว่าพนักงานคนไหนหยิบอะไรจากที่ไหน</p>
       <label class="note" for="pkNo">เลขที่ออเดอร์</label>
       <input id="pkNo" autocomplete="off" style="margin-bottom:10px">
       <label class="note" for="pkCust">ลูกค้า / โปรเจค (ไม่บังคับ)</label>
@@ -338,7 +352,7 @@ td input{font-size:16px;padding:8px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<datalist id="custList"></datalist>
+<datalist id="custList"></datalist><datalist id="empList"></datalist>
 <div class="modal" id="modal"><div><p id="mtext" style="margin-top:0"></p><input id="minput" class="minput" list="custList" autocomplete="off" hidden><div class="btns"><button class="del" id="myes">ยืนยัน</button><button id="mno">ยกเลิก</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -380,11 +394,16 @@ const isMapped=sku=>master.some(x=>U(x.sku)===U(sku)&&x.item.trim());
 const availOf=sku=>lots.filter(l=>U(l.sku)===U(sku)).reduce((a,l)=>a+l.qty,0);
 const custs=()=>[...new Set([...lots.map(l=>l.cust),...log.map(r=>r.cust||'')].filter(Boolean))].sort();
 function renderCusts(){$('custList').innerHTML=custs().map(c=>`<option value="${esc(c)}">`).join('')}
+let user=load('wms_user','');
+function renderWho(){$('whoName').textContent=user?'พนักงาน: '+user:'ยังไม่ระบุพนักงาน';$('who').classList.toggle('none',!user);
+  $('empList').innerHTML=[...new Set(log.map(r=>r.by).filter(Boolean))].sort().map(e=>`<option value="${esc(e)}">`).join('')}
+function setUser(fn){ask('ใส่ชื่อหรือรหัสพนักงาน (จะถูกบันทึกใน log ทุกครั้งที่เก็บหรือหยิบสินค้า)',v=>{if(!v){toast('ต้องใส่ชื่อพนักงาน',true);return}user=v;store('wms_user',user);renderWho();toast('พนักงาน: '+v);fn&&fn()},user,'empList')}
+const needUser=fn=>{if(user)fn();else setUser(fn)};
 const zoneOf=loc=>{const p=loc.split(/[-_ .\/]/)[0];return p&&p!==loc?p:(loc.match(/^[A-Z]+/i)||[loc])[0]};
 
 function toast(msg,bad){const t=$('toast');t.textContent=msg;t.className='toast show'+(bad?' bad':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast'+(bad?' bad':''),2400)}
-function ask(msg,fn,input){
-  $('mtext').textContent=msg;const mi=$('minput');mi.hidden=input==null;mi.value=input||'';mi.placeholder='ชื่อลูกค้า / โปรเจค';
+function ask(msg,fn,input,list){
+  $('mtext').textContent=msg;const mi=$('minput');mi.hidden=input==null;mi.value=input||'';mi.placeholder=list==='empList'?'ชื่อหรือรหัสพนักงาน':'ชื่อลูกค้า / โปรเจค';mi.setAttribute('list',list||'custList');
   $('modal').classList.add('show');if(input!=null)setTimeout(()=>mi.focus(),50);
   $('myes').onclick=()=>{$('modal').classList.remove('show');fn(mi.value.trim())};$('mno').onclick=()=>$('modal').classList.remove('show')}
 function setSteps(el,n){[...el.children].forEach((d,i)=>d.className=i+1===n?'on':i+1<n?'done':'')}
@@ -446,8 +465,15 @@ function renderDash(){
   $('locTitle').textContent=zoneSel?`โซน ${zoneSel} (${list.length} location)`:`Location ทั้งหมด (${list.length})`;
   $('showAll').hidden=!zoneSel;
   $('locs').innerHTML=list.length?list.map(s=>`<div class="loc${openLoc===s.loc?' open':''}"><button data-loc="${esc(s.loc)}" aria-expanded="${openLoc===s.loc}"><b>${esc(s.loc)}</b><span class="track"><i style="width:${s.qty/max*100}%;background:${color(s)};box-shadow:0 0 8px ${color(s)}"></i></span><span class="n">${s.qty?fmt(s.qty)+' ชิ้น':'ว่าง'}</span></button><div class="det">${s.skus.size?[...s.skus.values()].sort((a,b)=>a.t-b.t).map(l=>`<div><span>${esc(l.sku)} · ${esc(itemOf(l.sku))}<br><small class="note">${esc(l.lot)} · รับ ${dmy(l.t)}</small> ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น <button class="ghost" data-res="${esc(l.id)}">${l.cust?'แก้การจอง':'จอง'}</button></span></div>`).join(''):'<div><span>ไม่มีสินค้า</span><span></span></div>'}</div></div>`).join(''):'<p class="empty">ยังไม่มีข้อมูล</p>';
-  renderSearch();
+  renderSearch();renderLog();
 }
+function renderLog(){
+  const q=U($('lgQ').value),ty=$('lgType').value;
+  const rows=log.filter(r=>(!ty||r.type===ty)&&(!q||[r.by,r.sku,r.loc,r.ref,r.lotNo,r.cust].some(x=>U(x||'').includes(q)))).slice().reverse();
+  $('lgCnt').textContent=`${fmt(rows.length)} รายการ`;
+  $('lgBody').innerHTML=rows.length?rows.slice(0,150).map(r=>`<tr><td>${esc(stamp(r.t))}</td><td>${esc(r.by||'-')}</td><td><span class="chip ${r.type==='IN'?'in':'out'}">${r.type==='IN'?'เก็บเข้า':'หยิบออก'}</span></td><td>${esc(r.sku)}</td><td>${esc(r.lotNo||'')}</td><td><b>${esc(r.loc)}</b></td><td class="n">${fmt(r.qty)}${r.short?` <span class="chip lock" style="color:var(--bad)">ขาด ${fmt(r.short)}</span>`:''}</td><td>${esc(r.ref||'')}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">ไม่มีรายการ</td></tr>';
+}
+$('lgQ').addEventListener('input',renderLog);$('lgType').addEventListener('change',renderLog);
 function pickZone(z){zoneSel=zoneSel===z?null:z;openLoc=null;renderDash()}
 $('donut').addEventListener('click',e=>{const p=e.target.closest('[data-z]');if(p)pickZone(p.dataset.z)});
 $('donut').addEventListener('keydown',e=>{const p=e.target.closest('[data-z]');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickZone(p.dataset.z)}});
@@ -465,6 +491,7 @@ function renderSearch(){
 }
 $('q').addEventListener('input',renderSearch);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderSearch()}});
+$('who').onclick=()=>setUser();
 $('reset').onclick=()=>ask('ล้างสต๊อก ประวัติ และใบหยิบทั้งหมด? (ตาราง SKU → Item ID ยังอยู่)',()=>{lots=[];log=[];pick=null;draft=[];saveAll();zoneSel=null;renderDash();toast('ล้างข้อมูลแล้ว')});
 
 /* ---------- put-away ---------- */
@@ -485,7 +512,7 @@ function paConfirm(){
   if(!Number.isInteger(q)||q<1){$('paW3').textContent='จำนวนต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป';return}
   const id=uid(),t=Date.now(),item=itemOf(pa.sku),lot=U($('paLot').value)||'LOT-'+ymd(t),cust=$('paCust').value.trim();
   lots.push({id,t,loc:pa.loc,sku:pa.sku,item,qty:q,lot,cust});
-  log.push({t,type:'IN',loc:pa.loc,sku:pa.sku,item,qty:q,lot:id,lotNo:lot,cust});
+  log.push({t,type:'IN',loc:pa.loc,sku:pa.sku,item,qty:q,lot:id,lotNo:lot,cust,by:user});renderWho();
   $('paCust').value='';renderCusts();
   saveAll();renderPaHist();
   toast(`Put-away สำเร็จ: ${pa.sku} × ${q} (${lot}) → ${pa.loc}${cust?' จองให้ '+cust:''}`);
@@ -495,8 +522,8 @@ $('paLoc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault()
 $('paSku').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();paSubmitSku()}});
 $('paQty').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('paLot').focus();$('paLot').select()}});
 $('paLot').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('paCust').focus()}});
-$('paCust').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();paConfirm()}});
-$('paOk').onclick=paConfirm;
+$('paCust').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();needUser(paConfirm)}});
+$('paOk').onclick=()=>needUser(paConfirm);
 $('paCancel').onclick=()=>{pa={loc:'',sku:''};paGo(1)};
 document.querySelectorAll('[data-pa]').forEach(b=>b.onclick=()=>paGo(+b.dataset.pa));
 function renderPaHist(){
@@ -578,7 +605,8 @@ function renderPick(){
   $('pkDone').innerHTML=ol.length?ol.map(o=>`<tr><td>${esc(stamp(o.t))}</td><td><b>${esc(o.ref)}</b></td><td>${esc(o.cust)}</td><td class="n">${o.lines.size} SKU</td><td class="n">${fmt(o.qty)}</td><td class="n" style="color:${o.short?'var(--bad)':'inherit'}">${fmt(o.short)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีออเดอร์ที่หยิบเสร็จ</td></tr>';
 }
 $('pkLines').addEventListener('click',e=>{const b=e.target.closest('[data-dd]');if(!b)return;draft.splice(+b.dataset.dd,1);store('wms_draft',draft);renderPick()});
-$('pkStart').onclick=()=>{
+$('pkStart').onclick=()=>needUser(pkStartGo);
+function pkStartGo(){
   if(!draft.length)return;
   const cust=$('pkCust').value.trim(),use=new Map(),errs=[],tasks=[];
   draft.forEach(d=>d.alloc.forEach(a=>{const l=lots.find(x=>x.id===a.lot);
@@ -592,7 +620,7 @@ $('pkStart').onclick=()=>{
   tasks.sort((a,b)=>a.loc.localeCompare(b.loc,undefined,{numeric:true})||a.sku.localeCompare(b.sku));
   pick={no:$('pkNo').value.trim()||newOrderNo(),cust,t:Date.now(),lines:draft.slice(),tasks,idx:0,step:1};
   draft=[];saveAll();renderPick();pkFocus();
-};
+}
 function curTask(){return pick&&pick.tasks[pick.idx]}
 function pkGo(n){pick.step=n;store('wms_pick',pick);renderRun();pkFocus()}
 function pkFocus(){if(!pick){$('pkSku').focus();return}const f={1:'pkLoc',2:'pkScan',3:'pkQty'}[pick.step];if(f&&!$(f).closest('[hidden]')){$(f).focus();if(f==='pkQty')$(f).select()}}
@@ -626,7 +654,7 @@ function renderRun(){
 }
 function pkSubmitLoc(){const t=curTask(),v=U($('pkLoc').value);if(!v)return;
   if(v!==U(t.loc)){$('pkW2').textContent=`ผิด location: สแกนได้ ${v} แต่ต้องไปที่ ${t.loc}`;buzz([80,50,80]);$('pkLoc').select();return}
-  buzz(60);pkGo(2)}
+  t.scanAt=Date.now();buzz(60);pkGo(2)}
 function pkSubmitSku(){const t=curTask(),v=U($('pkScan').value);if(!v)return;
   if(v!==U(t.sku)&&v!==U(t.item)){$('pkW3').textContent=`ผิดสินค้า: สแกนได้ ${v} แต่ต้องหยิบ ${t.sku}`;buzz([80,50,80]);$('pkScan').select();return}
   buzz(60);$('pkQty').dataset.for='';pkGo(3)}
@@ -637,7 +665,7 @@ function pkConfirm(){
   if(have<q){$('pkW4').textContent=`ใน lot นี้เหลือแค่ ${have} ชิ้น`;$('pkQty').value=have;return}
   if(l){l.qty-=q;if(l.qty<=0)lots.splice(lots.indexOf(l),1)}
   t.picked=q;
-  log.push({t:Date.now(),type:'OUT',loc:t.loc,sku:t.sku,item:t.item,qty:q,ref:pick.no,cust:pick.cust||'',lot:t.lot,lotNo:t.lotNo,short:t.qty-q});
+  log.push({t:Date.now(),type:'OUT',loc:t.loc,sku:t.sku,item:t.item,qty:q,ref:pick.no,cust:pick.cust||'',lot:t.lot,lotNo:t.lotNo,short:t.qty-q,by:user,scanned:t.scanAt?stamp(t.scanAt):''});
   toast(q<t.qty?`หยิบขาด ${t.qty-q} ชิ้น ที่ ${t.loc}`:`หยิบ ${t.sku} × ${q} (${t.lotNo}) จาก ${t.loc}`,q<t.qty);
   const nx=pick.tasks.findIndex(x=>x.picked===null);
   pick.idx=nx<0?pick.idx:nx;pick.step=1;$('pkQty').dataset.for='';
@@ -645,11 +673,11 @@ function pkConfirm(){
 }
 $('pkLoc').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pkSubmitLoc()}});
 $('pkScan').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pkSubmitSku()}});
-$('pkQty').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pkConfirm()}});
-$('pkOk').onclick=pkConfirm;
+$('pkQty').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();needUser(pkConfirm)}});
+$('pkOk').onclick=()=>needUser(pkConfirm);
 document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>pkGo(+b.dataset.pk));
 $('pkFinish').onclick=()=>{pick=null;saveAll();$('pkNo').value=newOrderNo();$('pkCust').value='';renderPick();toast('ปิดใบหยิบแล้ว')};
-$('pkAbort').onclick=()=>ask('ยกเลิกงานที่ยังไม่ได้หยิบ? ของที่หยิบไปแล้วยังถูกตัดสต๊อกตามเดิม',()=>{pick.tasks.forEach(x=>{if(x.picked===null){x.picked=0;log.push({t:Date.now(),type:'OUT',loc:x.loc,sku:x.sku,item:x.item,qty:0,ref:pick.no,cust:pick.cust||'',lot:x.lot,lotNo:x.lotNo,short:x.qty})}});saveAll();renderRun()});
+$('pkAbort').onclick=()=>ask('ยกเลิกงานที่ยังไม่ได้หยิบ? ของที่หยิบไปแล้วยังถูกตัดสต๊อกตามเดิม',()=>{pick.tasks.forEach(x=>{if(x.picked===null){x.picked=0;log.push({t:Date.now(),type:'OUT',loc:x.loc,sku:x.sku,item:x.item,qty:0,ref:pick.no,cust:pick.cust||'',lot:x.lot,lotNo:x.lotNo,short:x.qty,by:user,note:'ยกเลิก'})}});saveAll();renderRun()});
 
 /* ---------- camera ----------
    เปิดกล้องเองด้วย getUserMedia + <video playsinline muted> (iOS Safari ต้องมี)
@@ -749,13 +777,15 @@ $('exp').onclick=async()=>{
   if(!log.length){toast('ยังไม่มีข้อมูลให้ Export',true);return}
   if(typeof XLSX==='undefined'){toast('โหลดตัวสร้าง Excel ไม่สำเร็จ ตรวจอินเทอร์เน็ต',true);return}
   const stock=lots.slice().sort((a,b)=>a.loc.localeCompare(b.loc,undefined,{numeric:true})||a.sku.localeCompare(b.sku)||a.t-b.t).map(l=>({'SKU / บาร์โค้ด':l.sku,'Item ID':itemOf(l.sku),'จำนวน':l.qty,'Location':l.loc,'Lot':l.lot,'วันที่รับเข้า':dmy(l.t),'จองให้':l.cust||''}));
-  const ins=log.filter(r=>r.type==='IN').map(r=>({'SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวน':r.qty,'Location':r.loc,'Lot':r.lotNo||'','จองให้':r.cust||'','วันเวลา':stamp(r.t)}));
-  const outs=log.filter(r=>r.type==='OUT').map(r=>({'ออเดอร์':r.ref,'ลูกค้า':r.cust||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวนที่หยิบ':r.qty,'ขาด':r.short||0,'Location':r.loc,'Lot':r.lotNo||'','วันเวลา':stamp(r.t)}));
+  const ins=log.filter(r=>r.type==='IN').map(r=>({'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวน':r.qty,'Location':r.loc,'Lot':r.lotNo||'','จองให้':r.cust||'','วันเวลา':stamp(r.t)}));
+  const outs=log.filter(r=>r.type==='OUT').map(r=>({'พนักงาน':r.by||'','ออเดอร์':r.ref,'ลูกค้า':r.cust||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวนที่หยิบ':r.qty,'ขาด':r.short||0,'Location':r.loc,'Lot':r.lotNo||'','สแกน location เมื่อ':r.scanned||'','หมายเหตุ':r.note||(r.short?'หยิบขาด':''),'วันเวลา':stamp(r.t)}));
+  const all=log.map(r=>({'วันเวลา':stamp(r.t),'พนักงาน':r.by||'','ประเภท':r.type==='IN'?'เก็บเข้า':'หยิบออก','ออเดอร์':r.ref||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'Lot':r.lotNo||'','Location':r.loc,'จำนวน':r.qty,'ขาด':r.short||0,'ลูกค้า':r.cust||''}));
   const wb=XLSX.utils.book_new();
   const add=(rows,name,cols,hdr)=>{const s=rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([hdr]);s['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,s,name)};
   add(stock,'สต๊อกปัจจุบัน',[20,14,8,14,14,13,16],['SKU / บาร์โค้ด','Item ID','จำนวน','Location','Lot','วันที่รับเข้า','จองให้']);
-  add(ins,'Put-away log',[20,14,8,14,14,16,17],['SKU / บาร์โค้ด','Item ID','จำนวน','Location','Lot','จองให้','วันเวลา']);
-  add(outs,'Pick log',[18,16,20,14,12,8,14,14,17],['ออเดอร์','ลูกค้า','SKU / บาร์โค้ด','Item ID','จำนวนที่หยิบ','ขาด','Location','Lot','วันเวลา']);
+  add(all,'Log ทั้งหมด',[17,14,10,18,20,14,14,12,8,6,16],['วันเวลา','พนักงาน','ประเภท','ออเดอร์','SKU / บาร์โค้ด','Item ID','Lot','Location','จำนวน','ขาด','ลูกค้า']);
+  add(ins,'Put-away log',[14,20,14,8,14,14,16,17],['พนักงาน','SKU / บาร์โค้ด','Item ID','จำนวน','Location','Lot','จองให้','วันเวลา']);
+  add(outs,'Pick log',[14,18,16,20,14,12,8,14,14,17,12,17],['พนักงาน','ออเดอร์','ลูกค้า','SKU / บาร์โค้ด','Item ID','จำนวนที่หยิบ','ขาด','Location','Lot','สแกน location เมื่อ','หมายเหตุ','วันเวลา']);
   const d=new Date(),name=`wms_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
   if(dl){
     try{await dl.save({filename:name,data:new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}))});toast('Export สำเร็จ')}
@@ -765,7 +795,7 @@ $('exp').onclick=async()=>{
   }
 };
 
-saveAll();renderCusts();renderMaster();paGo(1);
+saveAll();renderCusts();renderWho();renderMaster();paGo(1);
 showTab(location.hash.slice(1)||'dashboard',false);
 }
 </script>
