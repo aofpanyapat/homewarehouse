@@ -426,7 +426,8 @@ const needUser=fn=>{if(user)fn();else setUser(fn)};
 const zoneOf=loc=>{const p=loc.split(/[-_ .\/]/)[0];return p&&p!==loc?p:(loc.match(/^[A-Z]+/i)||[loc])[0]};
 
 function toast(msg,bad){const t=$('toast');t.textContent=msg;t.className='toast show'+(bad?' bad':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast'+(bad?' bad':''),2400)}
-function ask(msg,fn,input,list){
+function ask(msg,fn,input,list,yes){
+  $('myes').textContent=yes||'ยืนยัน';$('myes').className=yes?'pri':'del';
   $('mtext').textContent=msg;const mi=$('minput');mi.hidden=input==null;mi.value=input||'';mi.placeholder=list==='empList'?'ชื่อหรือรหัสพนักงาน':'ชื่อลูกค้า / โปรเจค';mi.setAttribute('list',list||'custList');
   $('modal').classList.add('show');if(input!=null)setTimeout(()=>mi.focus(),50);
   $('myes').onclick=()=>{$('modal').classList.remove('show');fn(mi.value.trim())};$('mno').onclick=()=>$('modal').classList.remove('show')}
@@ -865,12 +866,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('camModal').class
 /* ---------- export ---------- */
 let dl=null;
 if(typeof claude!=='undefined'&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
+let exporting=false;
+window.__wmsLog=()=>log;
+function saveBlob(blob,name){ // iPhone: แชร์ไฟล์ (บันทึกลงไฟล์/เปิดใน Excel) · เครื่องอื่น: ดาวน์โหลด
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    navigator.share({files:[file],title:name}).then(()=>toast('Export สำเร็จ')).catch(e=>{if(e&&e.name!=='AbortError')dlLink(blob,name)});return}
+  dlLink(blob,name);
+}
+function dlLink(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Export สำเร็จ')}
 $('exp').onclick=async()=>{
-  let log0=log;
-  if(sb){toast('กำลังดึงข้อมูลทั้งหมด...');try{log0=(await fetchAll('movements','at',true)).map(fromMv)}catch(e){toast('ดึงข้อมูลไม่สำเร็จ: '+cloudErr(e),true);return}}
-  const log=log0;
-  if(!log.length){toast('ยังไม่มีข้อมูลให้ Export',true);return}
-  if(typeof XLSX==='undefined'){toast('โหลดตัวสร้าง Excel ไม่สำเร็จ ตรวจอินเทอร์เน็ต',true);return}
+  if(exporting)return;
+  if(typeof XLSX==='undefined'){toast('โหลดตัวสร้าง Excel ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วโหลดหน้าใหม่',true);return}
+  exporting=true;const btn=$('exp'),lbl=btn.textContent;btn.textContent='กำลังสร้างไฟล์...';btn.disabled=true;
+  try{await doExport()}catch(e){toast('Export ไม่สำเร็จ: '+cloudErr(e),true)}
+  exporting=false;btn.textContent=lbl;btn.disabled=false;
+};
+async function doExport(){
+  let log,lots0=lots;
+  if(sb){const [M,L]=await Promise.all([fetchAll('movements','at',true),fetchAll('lots','received_at',true)]);log=M.map(fromMv);lots0=L.map(fromLot)}
+  else log=window.__wmsLog();
+  const lots=lots0;
   const stock=lots.slice().sort((a,b)=>a.loc.localeCompare(b.loc,undefined,{numeric:true})||a.sku.localeCompare(b.sku)||a.t-b.t).map(l=>({'SKU / บาร์โค้ด':l.sku,'Item ID':itemOf(l.sku),'จำนวน':l.qty,'Location':l.loc,'Lot':l.lot,'วันที่รับเข้า':dmy(l.t),'จองให้':l.cust||''}));
   const ins=log.filter(r=>r.type==='IN').map(r=>({'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวน':r.qty,'Location':r.loc,'Lot':r.lotNo||'','จองให้':r.cust||'','วันเวลา':stamp(r.t)}));
   const outs=log.filter(r=>r.type==='OUT').map(r=>({'พนักงาน':r.by||'','ออเดอร์':r.ref,'ลูกค้า':r.cust||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวนที่หยิบ':r.qty,'ขาด':r.short||0,'Location':r.loc,'Lot':r.lotNo||'','สแกน location เมื่อ':r.scanned||'','หมายเหตุ':r.note||(r.short?'หยิบขาด':''),'วันเวลา':stamp(r.t)}));
@@ -882,13 +898,16 @@ $('exp').onclick=async()=>{
   add(ins,'Put-away log',[14,20,14,8,14,14,16,17],['พนักงาน','SKU / บาร์โค้ด','Item ID','จำนวน','Location','Lot','จองให้','วันเวลา']);
   add(outs,'Pick log',[14,18,16,20,14,12,8,14,14,17,12,17],['พนักงาน','ออเดอร์','ลูกค้า','SKU / บาร์โค้ด','Item ID','จำนวนที่หยิบ','ขาด','Location','Lot','สแกน location เมื่อ','หมายเหตุ','วันเวลา']);
   const d=new Date(),name=`wms_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+  const bytes=new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}));
   if(dl){
-    try{await dl.save({filename:name,data:new Uint8Array(XLSX.write(wb,{bookType:'xlsx',type:'array'}))});toast('Export สำเร็จ')}
+    try{await dl.save({filename:name,data:bytes});toast('Export สำเร็จ')}
     catch(err){if(err&&err.code!=='declined')toast('บันทึกไฟล์ไม่ได้ในหน้านี้ ลองเปิดในเบราว์เซอร์',true)}
-  }else{
-    try{XLSX.writeFile(wb,name);toast('Export สำเร็จ')}catch(e){toast('ดาวน์โหลดไม่ได้ในหน้านี้',true)}
+    return;
   }
-};
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  // ปุ่มยืนยันอีกครั้ง = การกดใหม่ของผู้ใช้ ทำให้ iPhone ยอมเปิดหน้าแชร์/บันทึกไฟล์
+  ask(`ไฟล์ Excel พร้อมแล้ว · สต๊อก ${fmt(stock.length)} แถว · log ${fmt(all.length)} แถว`,()=>saveBlob(blob,name),null,null,'บันทึก / แชร์ไฟล์');
+}
 
 saveAll();renderCusts();renderWho();renderMaster();paGo(1);
 showTab(location.hash.slice(1)||'dashboard',false);
