@@ -109,7 +109,7 @@ td input{font-size:16px;padding:8px}
 .st.g{color:var(--ok);background:rgb(22 163 74/.1)}.st.x{color:#64748b;background:#eef2f7}
 .recent{width:100%;border:0;border-radius:0}
 .recent th{background:#f4f7fc}.recent tr[data-rl]{cursor:pointer}.recent tr[data-rl]:hover td{background:var(--card2)}
-.recent td:first-child{font-weight:700}
+.recent td:first-child{font-weight:700;white-space:nowrap}
 .locs{display:flex;flex-direction:column;gap:6px}
 .loc{background:var(--card);border:1px solid var(--line);border-radius:14px}
 .loc.open{border-color:rgb(31 111 255/.45);box-shadow:var(--glow)}
@@ -256,17 +256,17 @@ details.fold>.in{padding:0 12px 12px}
     <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20V10h4v10H4zm6 0V4h4v16h-4zm6 0v-7h4v7h-4z"/></svg>ภาพรวมการใช้งาน Location</h2></div><div class="pb">
       <div class="donutbox"><svg id="donut" viewBox="0 0 200 200" role="img" aria-label="สัดส่วน location ที่ใช้งานและว่าง"></svg><div class="legend" id="legend"></div></div>
     </div></div>
-    <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>สถานะ Location รายชั้น</h2><button id="showAll" hidden>ทุกชั้น</button></div><div class="pb" style="padding-block:6px">
+    <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>สถานะ Location รายชั้น</h2></div><div class="pb" style="padding-block:6px">
       <div class="floors" id="floors"></div>
     </div></div>
   </div>
-  <div class="panel" style="margin-top:16px"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 3 6.5v11L12 22l9-4.5v-11L12 2zm0 2.2L18.5 7.5 12 10.8 5.5 7.5 12 4.2z"/></svg>รายการ Location ล่าสุด</h2><button id="seeAll">ดูทั้งหมด →</button></div>
+  <details class="fold" id="recFold"><summary>รายการ Location ล่าสุด <small>10 ที่ล่าสุด</small></summary><div class="in">
     <table class="recent"><thead><tr><th>รหัส Location</th><th>ชั้น</th><th>สถานะ</th><th class="hide-s">SKU</th><th style="text-align:right">สินค้าในตำแหน่ง</th><th class="hide-s">อัปเดตล่าสุด</th></tr></thead><tbody id="recent"></tbody></table>
-  </div>
-  <section id="locSec">
-    <div class="bar"><h2 id="locTitle">Location ทั้งหมด</h2></div>
+  </div></details>
+  <details class="fold" id="locSec"><summary><span id="locTitle">Location ทั้งหมด</span> <button class="ghost" id="showAll" hidden style="min-height:34px;padding:4px 12px;font-size:13px">ดูทุกชั้น</button></summary><div class="in">
+    <input id="locQ" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ค้นหา Location" style="font-size:16px;padding:10px 12px;margin-bottom:8px">
     <div class="locs" id="locs"></div><button class="ghost more" id="locMore" hidden>ดูเพิ่ม</button>
-  </section>
+  </div></details>
   <section>
     <h2>ค้นหาสินค้า</h2>
     <div class="inrow"><input id="q" autocomplete="off" spellcheck="false" placeholder="SKU / Item ID / S/N"><button class="cam" data-cam="q" aria-label="สแกนค้นหาด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
@@ -287,26 +287,27 @@ details.fold>.in{padding:0 12px 12px}
 
 <!-- ============ PUT-AWAY ============ -->
 <div id="t-putaway" hidden>
-  <div class="steps" id="paSteps"><div><b>ขั้น 1</b>Location</div><div><b>ขั้น 2</b>SKU</div><div><b>ขั้น 3</b>จำนวน</div></div>
+  <div class="steps" id="paSteps"><div><b>ขั้น 1</b>SKU</div><div><b>ขั้น 2</b>Location</div><div><b>ขั้น 3</b>จำนวน</div></div>
   <div class="card">
     <div id="pa1">
       <span class="tag">ขั้น 1</span>
-      <div class="big">สแกน Location</div>
-      <div class="inrow"><input id="paLoc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น A-01-02"><button class="cam" data-cam="paLoc" aria-label="สแกน Location ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
+      <div class="big">สแกน SKU</div>
+      <div class="inrow"><input id="paSku" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น 8851234567890"><button class="cam" data-cam="paSku" aria-label="สแกน SKU ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <p class="warn" id="paW1"></p>
     </div>
     <div id="pa2" hidden>
       <span class="tag">ขั้น 2</span>
-      <div class="big">สแกน SKU</div>
-      <dl class="summary"><dt>Location</dt><dd id="pa2loc"></dd></dl>
-      <div class="inrow"><input id="paSku" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น 8851234567890"><button class="cam" data-cam="paSku" aria-label="สแกน SKU ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
+      <div class="big">สแกน Location</div>
+      <dl class="summary"><dt>SKU</dt><dd id="pa2sku"></dd><dt>Item ID</dt><dd id="pa2item"></dd></dl>
+      <div id="pa2here"></div>
+      <div class="inrow"><input id="paLoc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น F2-RA-01-1"><button class="cam" data-cam="paLoc" aria-label="สแกน Location ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <p class="warn" id="paW2"></p>
-      <div class="btns"><button class="ghost" data-pa="1">← เปลี่ยน Location</button></div>
+      <div class="btns"><button class="ghost" data-pa="1">← เปลี่ยน SKU</button></div>
     </div>
     <div id="pa3" hidden>
       <span class="tag">ขั้น 3</span>
       <div class="big">ใส่จำนวน</div>
-      <dl class="summary"><dt>Location</dt><dd id="pa3loc"></dd><dt>SKU</dt><dd id="pa3sku"></dd><dt>Item ID</dt><dd id="pa3item"></dd></dl>
+      <dl class="summary"><dt>SKU</dt><dd id="pa3sku"></dd><dt>Item ID</dt><dd id="pa3item"></dd><dt>Location</dt><dd id="pa3loc"></dd></dl>
       <div class="qty"><button data-step="paQty,-1" aria-label="ลด">−</button><input id="paQty" type="number" inputmode="numeric" min="1" step="1" value="1"><button data-step="paQty,1" aria-label="เพิ่ม">+</button></div>
       <label class="note" for="paLot">Lot</label>
       <div class="inrow"><input id="paLot" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="เช่น LOT-261207"><button class="cam" data-cam="paLot" aria-label="สแกน Lot ด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
@@ -314,7 +315,7 @@ details.fold>.in{padding:0 12px 12px}
       <input id="paCust" list="custList" autocomplete="off" placeholder="ไม่บังคับ">
       <p class="warn" id="paW3"></p>
       <button class="go" id="paOk" style="margin-top:8px">ยืนยัน Put-away</button>
-      <div class="btns"><button class="ghost" data-pa="2">← สแกน SKU ใหม่</button><button class="ghost del" id="paCancel">ยกเลิกทั้งหมด</button></div>
+      <div class="btns"><button class="ghost" data-pa="2">← เปลี่ยน Location</button><button class="ghost del" id="paCancel">ยกเลิกทั้งหมด</button></div>
     </div>
   </div>
   <details class="fold" id="paFold"><summary>ประวัติ Put-away <small id="paCnt"></small></summary><div class="in">
@@ -564,7 +565,7 @@ window.addEventListener('hashchange',()=>showTab(location.hash.slice(1),true));
 
 /* ---------- dashboard ---------- */
 const COLORS=['#22d3ee','#3b82f6','#a78bfa','#22e39b','#f472b6','#facc15','#fb923c','#94a3b8'];
-let zoneSel=null,openLoc=null,locLimit=60,lgLimit=20,paLimit=20;
+let zoneSel=null,openLoc=null,locLimit=30,lgLimit=20,paLimit=20;
 function locStats(){
   const m=new Map();
   log.forEach(r=>{if(r.type==='IN'&&!m.has(r.loc))m.set(r.loc,{loc:r.loc,qty:0,skus:new Map()})});
@@ -598,15 +599,15 @@ function renderDash(){
     return `<button class="fl${zoneSel===z.z?' on':''}" data-z="${esc(z.z)}" title="${u}/${z.locs.length} location · ${fmt(z.qty)} ชิ้น"><span class="fn">${esc(z.z)}</span><span class="track"><i style="width:${p}%;background:${c}"></i></span><span class="pc">${p}%</span><span class="dot ${cls[0]}">${cls[1]}</span></button>`}).join(''):'<p class="empty">ยังไม่มี location</p>';
   const last=new Map(),bump=(l,t)=>{if(!l)return;const k=U(l);if(!last.has(k)||last.get(k)<t)last.set(k,t)};
   log.forEach(r=>{bump(r.loc,r.t);if(r.toLoc)bump(r.toLoc,r.t)});lots.forEach(l=>bump(l.loc,l.t));
-  const rec=st.map(s=>({s,t:last.get(U(s.loc))||0})).sort((a,b)=>b.t-a.t).slice(0,6);
-  $('recent').innerHTML=rec.length?rec.map(({s,t})=>`<tr data-rl="${esc(s.loc)}"><td>${esc(s.loc)}</td><td>${esc(zoneOf(s.loc))}</td><td>${s.qty?'<span class="st g">มีสินค้า</span>':'<span class="st x">ว่าง</span>'}</td><td class="hide-s">${fmt(new Set([...s.skus.values()].map(l=>U(l.sku))).size)}</td><td class="n">${fmt(s.qty)} ชิ้น</td><td class="hide-s">${t?dmy(t)+' '+stamp(t).slice(11):'-'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีข้อมูล</td></tr>';
-  const list=zoneSel?zones.get(zoneSel).locs:st;
+  if($('recFold').open){const rec=st.map(s=>({s,t:last.get(U(s.loc))||0})).sort((a,b)=>b.t-a.t).slice(0,10);
+  $('recent').innerHTML=rec.length?rec.map(({s,t})=>`<tr data-rl="${esc(s.loc)}"><td>${esc(s.loc)}</td><td>${esc(zoneOf(s.loc))}</td><td>${s.qty?'<span class="st g">มีสินค้า</span>':'<span class="st x">ว่าง</span>'}</td><td class="hide-s">${fmt(new Set([...s.skus.values()].map(l=>U(l.sku))).size)}</td><td class="n">${fmt(s.qty)} ชิ้น</td><td class="hide-s">${t?dmy(t)+' '+stamp(t).slice(11):'-'}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">ยังไม่มีข้อมูล</td></tr>'}else $('recent').innerHTML='';
+  const lq=U($('locQ').value),list0=zoneSel?zones.get(zoneSel).locs:st,list=lq?list0.filter(s=>U(s.loc).includes(lq)):list0;
   const color=s=>['#1f6fff','#f7931e','#16a34a','#8b5cf6','#06b6d4','#ec4899','#64748b'][zl.indexOf(zones.get(zoneOf(s.loc)))%7];
   const max=Math.max(1,...list.map(s=>s.qty));
   $('locTitle').textContent=zoneSel?`ชั้น ${zoneSel} (${list.length} location)`:`Location ทั้งหมด (${list.length})`;
   $('showAll').hidden=!zoneSel;
-  $('locMore').hidden=list.length<=locLimit;
-  $('locs').innerHTML=list.length?list.slice(0,locLimit).map(s=>`<div class="loc${openLoc===s.loc?' open':''}"><button data-loc="${esc(s.loc)}" aria-expanded="${openLoc===s.loc}"><b>${esc(s.loc)}</b><span class="track"><i style="width:${s.qty/max*100}%;background:${color(s)};"></i></span><span class="n">${s.qty?fmt(s.qty)+' ชิ้น':'ว่าง'}</span></button><div class="det">${s.skus.size?[...s.skus.values()].sort((a,b)=>a.t-b.t).map(l=>`<div><span>${esc(l.sku)} · ${esc(itemOf(l.sku))}<br><small class="note">${esc(l.lot)} · รับ ${dmy(l.t)}</small> ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น <button class="ghost" data-res="${esc(l.id)}">${l.cust?'แก้การจอง':'จอง'}</button></span></div>`).join(''):'<div><span>ไม่มีสินค้า</span><span></span></div>'}${isAdmin()&&s.qty?`<div><span></span><span><button class="del" data-delloc="${esc(s.loc)}">ลบสต๊อกทั้งหมดใน ${esc(s.loc)}</button></span></div>`:''}</div></div>`).join(''):'<p class="empty">ยังไม่มีข้อมูล</p>';
+  $('locMore').hidden=!$('locSec').open||list.length<=locLimit;
+  $('locs').innerHTML=!$('locSec').open?'':list.length?list.slice(0,locLimit).map(s=>`<div class="loc${openLoc===s.loc?' open':''}"><button data-loc="${esc(s.loc)}" aria-expanded="${openLoc===s.loc}"><b>${esc(s.loc)}</b><span class="track"><i style="width:${s.qty/max*100}%;background:${color(s)};"></i></span><span class="n">${s.qty?fmt(s.qty)+' ชิ้น':'ว่าง'}</span></button><div class="det">${s.skus.size?[...s.skus.values()].sort((a,b)=>a.t-b.t).map(l=>`<div><span>${esc(l.sku)} · ${esc(itemOf(l.sku))}<br><small class="note">${esc(l.lot)} · รับ ${dmy(l.t)}</small> ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น <button class="ghost" data-res="${esc(l.id)}">${l.cust?'แก้การจอง':'จอง'}</button></span></div>`).join(''):'<div><span>ไม่มีสินค้า</span><span></span></div>'}${isAdmin()&&s.qty?`<div><span></span><span><button class="del" data-delloc="${esc(s.loc)}">ลบสต๊อกทั้งหมดใน ${esc(s.loc)}</button></span></div>`:''}</div></div>`).join(''):'<p class="empty">ยังไม่มีข้อมูล</p>';
   renderSearch();renderLog();
   let kb=0;try{for(const k of ['wms_lots','wms_log','pa_master','wms_prod'])kb+=(localStorage.getItem(k)||'').length*2/1024}catch(e){}
   $('usage').textContent=`ข้อมูลในเครื่องนี้: ${fmt(lots.length)} lot · ${fmt(log.length)} log · ประมาณ ${fmt(Math.round(kb))} KB จาก ~5,000 KB`;
@@ -625,14 +626,16 @@ function renderLog(){
 $('lgFold').addEventListener('toggle',()=>{lgLimit=20;renderLog()});
 $('lgMore').onclick=()=>{lgLimit+=20;renderLog()};
 $('lgQ').addEventListener('input',debounce(()=>{lgLimit=20;renderLog()}));$('lgType').addEventListener('change',()=>{lgLimit=20;renderLog()});
-function pickZone(z){zoneSel=zoneSel===z?null:z;openLoc=null;locLimit=60;renderDash();if(zoneSel)goLocs()}
-$('locMore').onclick=()=>{locLimit+=60;renderDash()};
+function pickZone(z){zoneSel=zoneSel===z?null:z;openLoc=null;locLimit=30;if(zoneSel)$('locSec').open=true;renderDash();if(zoneSel)goLocs()}
+$('locMore').onclick=()=>{locLimit+=30;renderDash()};
+$('recFold').addEventListener('toggle',()=>{if($('recFold').open)renderDash()});
+$('locSec').addEventListener('toggle',()=>{if($('locSec').open)renderDash()});
+$('locQ').addEventListener('input',debounce(()=>{locLimit=30;renderDash()}));
 $('floors').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)pickZone(b.dataset.z)});
 const goLocs=()=>$('locSec').scrollIntoView({behavior:'smooth',block:'start'});
-$('seeAll').onclick=()=>{zoneSel=null;renderDash();goLocs()};
-$('recent').addEventListener('click',e=>{const r=e.target.closest('[data-rl]');if(!r)return;zoneSel=null;openLoc=r.dataset.rl;const st=locStats(),i=st.findIndex(s=>s.loc===openLoc);if(i>=locLimit)locLimit=i+1;renderDash();const el=document.querySelector(`#locs [data-loc="${CSS.escape(openLoc)}"]`);(el||$('locSec')).scrollIntoView({behavior:'smooth',block:'center'})});
+$('recent').addEventListener('click',e=>{const r=e.target.closest('[data-rl]');if(!r)return;zoneSel=null;$('locQ').value='';$('locSec').open=true;openLoc=r.dataset.rl;const st=locStats(),i=st.findIndex(s=>s.loc===openLoc);if(i>=locLimit)locLimit=i+1;renderDash();const el=document.querySelector(`#locs [data-loc="${CSS.escape(openLoc)}"]`);(el||$('locSec')).scrollIntoView({behavior:'smooth',block:'center'})});
 $('navSet').onclick=()=>{if(tab!=='dashboard')location.hash='#dashboard';setTimeout(()=>{$('setFold').open=true;$('setFold').scrollIntoView({behavior:'smooth'})},60)};
-$('showAll').onclick=()=>{zoneSel=null;renderDash()};
+$('showAll').onclick=e=>{e.preventDefault();zoneSel=null;renderDash()};
 function reserveLot(id){const l=lots.find(x=>x.id===id);if(!l)return;
   ask(`จอง ${l.sku} (${l.lot}) ${l.qty} ชิ้น ที่ ${l.loc} ให้ลูกค้า/โปรเจค (เว้นว่าง = ยกเลิกการจอง)`,async v=>{if(sb){try{await rpc('wms_reserve',{p_lot_id:l.id,p_cust:v})}catch(e){toast(cloudErr(e),true);return}}l.cust=v;saveAll();renderCusts();renderDash();toast(v?`จองให้ ${v} แล้ว`:'ยกเลิกการจองแล้ว');if(sb)pullSoon()},l.cust||'')}
 $('locs').addEventListener('click',e=>{const db=e.target.closest('[data-delloc]');if(db){e.stopPropagation();delLoc(db.dataset.delloc);return}const rb=e.target.closest('[data-res]');if(rb){e.stopPropagation();reserveLot(rb.dataset.res);return}const b=e.target.closest('[data-loc]');if(!b)return;openLoc=openLoc===b.dataset.loc?null:b.dataset.loc;renderDash()});
@@ -658,14 +661,18 @@ let paStep=1,pa={loc:'',sku:''};
 function paGo(n){
   paStep=n;[1,2,3].forEach(i=>$('pa'+i).hidden=i!==n);setSteps($('paSteps'),n);
   ['paW1','paW2','paW3'].forEach(w=>$(w).textContent='');
-  if(n===1){$('paLoc').value='';$('paLoc').focus()}
-  if(n===2){$('pa2loc').textContent=pa.loc;$('paSku').value='';$('paSku').focus()}
+  if(n===1){$('paSku').value='';$('paSku').focus()}
+  if(n===2){$('pa2sku').textContent=pa.sku;$('pa2item').textContent=itemOf(pa.sku);
+    const ex=lots.filter(l=>U(l.sku)===U(pa.sku)&&l.qty>0).sort((a,b)=>b.qty-a.qty);
+    $('pa2here').innerHTML=ex.length?`<div class="here"><b>SKU นี้มีอยู่ที่</b>${ex.slice(0,5).map(l=>`<div><span>${esc(l.loc)} · ${esc(l.lot)}</span><span>${fmt(l.qty)} ชิ้น</span></div>`).join('')}${ex.length>5?`<div><span>และอีก ${ex.length-5} ที่</span><span></span></div>`:''}</div>`:'';
+    if(prods.length&&!prodOf(pa.sku).length&&itemOf(pa.sku)===pa.sku)$('paW2').textContent='ไม่พบบาร์โค้ดนี้ในข้อมูลสินค้า ตรวจสอบว่าสแกนถูกชิ้น';
+    $('paLoc').value='';$('paLoc').focus()}
   if(n===3){if(!$('paLot').value)$('paLot').value='LOT-'+ymd(Date.now());renderCusts();$('pa3loc').textContent=pa.loc;$('pa3sku').textContent=pa.sku;$('pa3item').textContent=itemOf(pa.sku);if(prods.length&&!prodOf(pa.sku).length&&itemOf(pa.sku)===pa.sku)$('paW3').textContent='ไม่พบบาร์โค้ดนี้ในข้อมูลสินค้า ตรวจสอบว่าสแกนถูกชิ้น';$('paQty').value=1;$('paQty').focus();$('paQty').select()}
 }
-function paSubmitLoc(){const v=U($('paLoc').value);if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ Location';return}pa.loc=v;paGo(2)}
-function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW2').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}
-  if(U(v)===pa.loc){$('paW2').textContent='นี่คือ Location เดิม กรุณาสแกนบาร์โค้ดสินค้า';buzz([60,40,60]);$('paSku').select();return}
-  pa.sku=v;paGo(3)}
+function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}pa.sku=v;paGo(2)}
+function paSubmitLoc(){const v=U($('paLoc').value);if(!v){$('paW2').textContent='กรุณาสแกนหรือพิมพ์ Location';return}
+  if(v===U(pa.sku)){$('paW2').textContent='นี่คือ SKU เดิม กรุณาสแกนบาร์โค้ด Location';buzz([60,40,60]);$('paLoc').select();return}
+  pa.loc=v;paGo(3)}
 let busy=false;
 async function paConfirm(){
   const q=Number($('paQty').value);
