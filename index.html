@@ -469,6 +469,7 @@ function buildProd(){prodIdx=new Map();for(const p of prods)for(const k of [p.e,
 buildProd();
 const prodOf=sku=>prodIdx.get(U(sku))||[];
 const itemOf=sku=>{const m=master.find(x=>U(x.sku)===U(sku));if(m&&m.item.trim())return m.item.trim();const p=prodOf(sku);return p.length?p.map(x=>x.m).join(' / '):sku};
+const nameOf=(sku,item)=>item&&U(item)!==U(sku)?item:itemOf(sku);
 const isMapped=sku=>master.some(x=>U(x.sku)===U(sku)&&x.item.trim());
 let idxV=-1,idx=new Map();
 function lotsOf(sku){if(idxV!==lotsV){idx=new Map();lots.forEach(l=>{const k=U(l.sku);(idx.get(k)||idx.set(k,[]).get(k)).push(l)});idxV=lotsV}return idx.get(U(sku))||[]}
@@ -557,7 +558,7 @@ function renderDash(){
 }
 const TYL={IN:['in','เข้า','+'],OUT:['out','ออก','−'],MOVE:['mv','ย้าย','⇄']};
 function rowHtml(r){const y=TYL[r.type]||TYL.IN,sn=r.serials||[];
-  return `<div class="row1"><time>${hm(r.t)}</time><span class="m"><span class="chip ${y[0]}">${y[1]}</span> <b>${esc(r.loc)}${r.type==='MOVE'?' → '+esc(r.toLoc||''):''}</b> · ${esc(r.sku)}<br><small>${esc(r.by||'-')} · ${esc(r.lotNo||'')}${r.ref?' · '+esc(r.ref):''}${sn.length?' · S/N '+sn.slice(0,3).map(esc).join(', ')+(sn.length>3?` +${sn.length-3}`:''):''}</small></span><span class="q">${y[2]}${fmt(r.qty)}${r.short?`<br><small style="color:var(--bad)">ขาด ${fmt(r.short)}</small>`:''}</span></div>`}
+  return `<div class="row1"><time>${hm(r.t)}</time><span class="m"><span class="chip ${y[0]}">${y[1]}</span> <b>${esc(r.loc)}${r.type==='MOVE'?' → '+esc(r.toLoc||''):''}</b> · ${esc(r.sku)}${(nm=>nm!==r.sku?` · <b>${esc(nm)}</b>`:'')(nameOf(r.sku,r.item))}<br><small>${esc(r.by||'-')} · ${esc(r.lotNo||'')}${r.ref?' · '+esc(r.ref):''}${sn.length?' · S/N '+sn.slice(0,3).map(esc).join(', ')+(sn.length>3?` +${sn.length-3}`:''):''}</small></span><span class="q">${y[2]}${fmt(r.qty)}${r.short?`<br><small style="color:var(--bad)">ขาด ${fmt(r.short)}</small>`:''}</span></div>`}
 function renderLog(){
   const q=U($('lgQ').value),ty=$('lgType').value;
   const rows=[];for(let i=log.length-1;i>=0;i--){const r=log[i];if((!ty||r.type===ty)&&(!q||[r.by,r.sku,r.loc,r.toLoc,r.ref,r.lotNo,r.cust,(r.serials||[]).join(' ')].some(x=>U(x||'').includes(q))))rows.push(r)}
@@ -588,7 +589,7 @@ function renderSearch(){
   const pHits=[];if(prods.length)for(const p of prods){if(U(p.m).includes(q)||[p.e,p.e1,p.e2].some(k=>k&&U(k)===q)){pHits.push(p);if(pHits.length>=10)break}}
   const dim=p=>[p.l&&p.w&&p.h?`${fmt(p.l)}×${fmt(p.w)}×${fmt(p.h)} mm`:'',p.g?`${fmt(p.g)} kg`:'',p.q?`${fmt(p.q)} ชิ้น/ลัง`:''].filter(Boolean).join(' · ');
   const pHtml=pHits.map(p=>{const st=[p.e,p.e1,p.e2].filter(Boolean).reduce((s,k)=>s+lots.filter(l=>U(l.sku)===U(k)).reduce((a,l)=>a+l.qty,0),0);return `<div class="loc open"><button tabindex="-1"><b>${esc(p.m)}</b><span>${esc(p.b||'')}<small class="note" style="display:block;margin:0">EAN ${esc(p.e||'-')}${p.e1&&p.e1!==p.e?' · กล่องใน '+esc(p.e1):''}${p.e2?' · กล่องใน2 '+esc(p.e2):''}</small></span><span class="n">${st?fmt(st)+' ชิ้น':'ไม่มีสต๊อก'}</span></button><div class="det"><div><span>${esc(dim(p)||'ไม่มีข้อมูลขนาด')}</span><span></span></div></div></div>`}).join('');
-  $('qres').innerHTML=snHtml+pHtml+(rows.length?rows.slice(0,50).map(l=>`<div class="loc open"><button tabindex="-1"><b>${esc(l.loc)}</b><span>${esc(l.sku)} · ${esc(l.lot)}<small class="note" style="display:block;margin:0">รับ ${dmy(l.t)}</small></span><span class="n">${fmt(l.qty)} ชิ้น</span></button><div class="det"><div><span>${l===firstFree?'<span class="chip fifo">FIFO หยิบก่อน</span>':''} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span></span></div></div></div>`).join(''):(snHits.length?'':pHits.length?'<p class="empty">ยังไม่มีสินค้านี้ในคลัง</p>':'<p class="empty">ไม่พบสินค้านี้</p>'));
+  $('qres').innerHTML=snHtml+pHtml+(rows.length?rows.slice(0,50).map(l=>`<div class="loc open"><button tabindex="-1"><b>${esc(l.loc)}</b><span>${esc(l.sku)} · ${esc(itemOf(l.sku))} · ${esc(l.lot)}<small class="note" style="display:block;margin:0">รับ ${dmy(l.t)}</small></span><span class="n">${fmt(l.qty)} ชิ้น</span></button><div class="det"><div><span>${l===firstFree?'<span class="chip fifo">FIFO หยิบก่อน</span>':''} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span></span></div></div></div>`).join(''):(snHits.length?'':pHits.length?'<p class="empty">ยังไม่มีสินค้านี้ในคลัง</p>':'<p class="empty">ไม่พบสินค้านี้</p>'));
 }
 $('q').addEventListener('input',debounce(renderSearch));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderSearch()}});
@@ -1078,12 +1079,12 @@ async function doExport(){
   if(sb){const [M,L]=await Promise.all([fetchAll('movements','at',true),fetchAll('lots','received_at',true)]);log=M.map(fromMv);stockLots=L.map(fromLot)}
   else log=window.__wmsLog();
   const stock=stockLots.slice().sort((a,b)=>a.loc.localeCompare(b.loc,undefined,{numeric:true})||a.sku.localeCompare(b.sku)||a.t-b.t).map(l=>({'SKU / บาร์โค้ด':l.sku,'Item ID':itemOf(l.sku),'จำนวน':l.qty,'Location':l.loc,'Lot':l.lot,'วันที่รับเข้า':dmy(l.t),'จองให้':l.cust||''}));
-  const ins=log.filter(r=>r.type==='IN').map(r=>({'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวน':r.qty,'Location':r.loc,'Lot':r.lotNo||'','จองให้':r.cust||'','วันเวลา':stamp(r.t)}));
-  const outs=log.filter(r=>r.type==='OUT').map(r=>({'พนักงาน':r.by||'','ออเดอร์':r.ref,'ลูกค้า':r.cust||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'จำนวนที่หยิบ':r.qty,'ขาด':r.short||0,'Location':r.loc,'Lot':r.lotNo||'','สแกน location เมื่อ':r.scanned||'','หมายเหตุ':r.note||(r.short?'หยิบขาด':''),'วันเวลา':stamp(r.t)}));
+  const ins=log.filter(r=>r.type==='IN').map(r=>({'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'จำนวน':r.qty,'Location':r.loc,'Lot':r.lotNo||'','จองให้':r.cust||'','วันเวลา':stamp(r.t)}));
+  const outs=log.filter(r=>r.type==='OUT').map(r=>({'พนักงาน':r.by||'','ออเดอร์':r.ref,'ลูกค้า':r.cust||'','SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'จำนวนที่หยิบ':r.qty,'ขาด':r.short||0,'Location':r.loc,'Lot':r.lotNo||'','สแกน location เมื่อ':r.scanned||'','หมายเหตุ':r.note||(r.short?'หยิบขาด':''),'วันเวลา':stamp(r.t)}));
   const TN={IN:'เก็บเข้า',OUT:'หยิบออก',MOVE:'ย้าย'};
-  const all=log.map(r=>({'วันเวลา':stamp(r.t),'พนักงาน':r.by||'','ประเภท':TN[r.type]||r.type,'ออเดอร์':r.ref||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'Lot':r.lotNo||'','Location':r.loc,'ไป Location':r.toLoc||'','จำนวน':r.qty,'ขาด':r.short||0,'ลูกค้า':r.cust||'','S/N':(r.serials||[]).join(', ')}));
-  const mvs=log.filter(r=>r.type==='MOVE').map(r=>({'วันเวลา':stamp(r.t),'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'Lot':r.lotNo||'','จาก Location':r.loc,'ไป Location':r.toLoc||'','จำนวน':r.qty,'S/N':(r.serials||[]).join(', ')}));
-  const snRows=[];log.forEach(r=>(r.serials||[]).forEach(x=>snRows.push({'S/N':x,'SKU / บาร์โค้ด':r.sku,'Item ID':r.item,'Lot':r.lotNo||'','ประเภท':TN[r.type]||r.type,'จาก Location':r.loc,'ไป Location':r.toLoc||'','พนักงาน':r.by||'','วันเวลา':stamp(r.t)})));
+  const all=log.map(r=>({'วันเวลา':stamp(r.t),'พนักงาน':r.by||'','ประเภท':TN[r.type]||r.type,'ออเดอร์':r.ref||'','SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'Lot':r.lotNo||'','Location':r.loc,'ไป Location':r.toLoc||'','จำนวน':r.qty,'ขาด':r.short||0,'ลูกค้า':r.cust||'','S/N':(r.serials||[]).join(', ')}));
+  const mvs=log.filter(r=>r.type==='MOVE').map(r=>({'วันเวลา':stamp(r.t),'พนักงาน':r.by||'','SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'Lot':r.lotNo||'','จาก Location':r.loc,'ไป Location':r.toLoc||'','จำนวน':r.qty,'S/N':(r.serials||[]).join(', ')}));
+  const snRows=[];log.forEach(r=>(r.serials||[]).forEach(x=>snRows.push({'S/N':x,'SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'Lot':r.lotNo||'','ประเภท':TN[r.type]||r.type,'จาก Location':r.loc,'ไป Location':r.toLoc||'','พนักงาน':r.by||'','วันเวลา':stamp(r.t)})));
   const wb=XLSX.utils.book_new();
   const add=(rows,name,cols,hdr)=>{const s=rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([hdr]);s['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,s,name)};
   add(stock,'สต๊อกปัจจุบัน',[20,14,8,14,14,13,16],['SKU / บาร์โค้ด','Item ID','จำนวน','Location','Lot','วันที่รับเข้า','จองให้']);
