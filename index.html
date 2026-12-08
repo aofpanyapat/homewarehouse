@@ -210,6 +210,7 @@ details.fold>.in{padding:0 12px 12px}
 .toast.bad{background:#fff1f2;color:#be123c;border-color:#fda4af}.toast.show{transform:translate(-50%,0)}
 .modal{position:fixed;inset:0;background:rgb(20 33 61/.45);backdrop-filter:blur(3px);display:none;place-items:center;padding:16px;z-index:12}
 .modal.show{display:grid}.modal>div{background:#fff;box-shadow:0 20px 50px rgb(20 33 61/.3);padding:20px;border-radius:18px;max-width:380px;width:100%}
+.flash{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity .25s}.flash.ok{box-shadow:inset 0 0 0 10px #22c55e;background:rgb(34 197 94/.12)}.flash.bad{box-shadow:inset 0 0 0 10px #ef4444;background:rgb(239 68 68/.14)}.flash.on{opacity:1;transition:none}
 [hidden]{display:none!important}
 /* คอม: เมนูด้านซ้าย */
 @media(min-width:1000px){
@@ -278,6 +279,7 @@ details.fold>.in{padding:0 12px 12px}
   </div></details>
   <details class="fold" id="setFold"><summary>ตั้งค่า</summary><div class="in">
     <p class="note" id="sbState"></p><p class="note" id="usage"></p>
+    <label class="note" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" id="sndChk" style="width:22px;height:22px"> เสียงบี๊บเมื่อสแกน</label>
     <button class="ghost" id="adminBtn" type="button"></button>
     <p class="note" id="prodState"></p>
     <button class="ghost" id="prodBtn" type="button">นำเข้าข้อมูลสินค้า (ไฟล์ Dimension .xlsx)</button><input type="file" id="prodFile" accept=".xlsx,.xls,.csv" hidden>
@@ -471,6 +473,7 @@ details.fold>.in{padding:0 12px 12px}
 </div>
 <div class="toast" id="toast"></div>
 <datalist id="custList"></datalist><datalist id="empList"></datalist>
+<div class="flash" id="flash" aria-hidden="true"></div><label id="hapt" aria-hidden="true" style="position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0"><input type="checkbox" switch tabindex="-1"></label>
 <div class="modal" id="modal"><div><p id="mtext" style="margin-top:0"></p><input id="minput" class="minput" list="custList" autocomplete="off" hidden><div class="btns"><button class="del" id="myes">ยืนยัน</button><button id="mno">ยกเลิก</button></div></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -488,7 +491,14 @@ const pad=n=>String(n).padStart(2,'0');
 const stamp=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const fmt=n=>Number(n).toLocaleString('th-TH');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+/* สัญญาณเมื่อสแกน: สั่น (Android / iPhone iOS 18+ ถ้าทำได้) + เสียงบี๊บ + จอกะพริบ  ใส่ pattern แบบ array = ผิดพลาด */
+let actx=null,sndOn=load('wms_snd',true);
+const unlockAudio=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}};
+['pointerdown','keydown','touchend'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+function beep(bad){if(!sndOn||!actx)return;try{const t0=actx.currentTime;(bad?[[320,0],[240,.16]]:[[1320,0]]).forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=bad?'square':'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(bad?.18:.35,t0+d+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+d+(bad?.14:.11));o.connect(g).connect(actx.destination);o.start(t0+d);o.stop(t0+d+.16)})}catch(e){}}
+function haptic(){try{const l=$('hapt');if(l)l.click()}catch(e){}}
+function flash(bad){const f=$('flash');if(!f)return;f.className='flash '+(bad?'bad':'ok');void f.offsetWidth;f.classList.add('on');clearTimeout(f._h);f._h=setTimeout(()=>f.classList.remove('on'),260)}
+const buzz=p=>{const bad=Array.isArray(p);try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}if(!navigator.vibrate){haptic();if(bad)setTimeout(haptic,140)}beep(bad);flash(bad)};
 
 /* ---------- ฐานข้อมูลกลาง (Supabase) ----------
    ใส่ค่า 2 บรรทัดนี้เพื่อให้ทุกเครื่องใช้ข้อมูลชุดเดียวกัน (เว้นว่าง = เก็บในเครื่องเท่านั้น) */
@@ -669,10 +679,10 @@ function paGo(n){
     $('paLoc').value='';$('paLoc').focus()}
   if(n===3){if(!$('paLot').value)$('paLot').value='LOT-'+ymd(Date.now());renderCusts();$('pa3loc').textContent=pa.loc;$('pa3sku').textContent=pa.sku;$('pa3item').textContent=itemOf(pa.sku);if(prods.length&&!prodOf(pa.sku).length&&itemOf(pa.sku)===pa.sku)$('paW3').textContent='ไม่พบบาร์โค้ดนี้ในข้อมูลสินค้า ตรวจสอบว่าสแกนถูกชิ้น';$('paQty').value=1;$('paQty').focus();$('paQty').select()}
 }
-function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}pa.sku=v;paGo(2)}
+function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}pa.sku=v;buzz(50);paGo(2)}
 function paSubmitLoc(){const v=U($('paLoc').value);if(!v){$('paW2').textContent='กรุณาสแกนหรือพิมพ์ Location';return}
   if(v===U(pa.sku)){$('paW2').textContent='นี่คือ SKU เดิม กรุณาสแกนบาร์โค้ด Location';buzz([60,40,60]);$('paLoc').select();return}
-  pa.loc=v;paGo(3)}
+  pa.loc=v;buzz(50);paGo(3)}
 let busy=false;
 async function paConfirm(){
   const q=Number($('paQty').value);
@@ -884,6 +894,7 @@ function delLoc(loc){
     const t=Date.now();ls.forEach(l=>log.push({t,type:'DEL',loc:l.loc,sku:l.sku,item:l.item,qty:l.qty,lot:l.id,lotNo:l.lot,cust:l.cust||'',by:user,note:v||'ผู้ดูแลลบสต๊อก'}));
     lots=lots.filter(l=>U(l.loc)!==U(loc));saveAll();openLoc=null;renderDash();toast(`ลบสต๊อกใน ${loc} แล้ว`);if(sb)pullSoon()},'','reason','ลบสต๊อก')}
 renderAdmin();
+$('sndChk').checked=sndOn;$('sndChk').onchange=()=>{sndOn=$('sndChk').checked;store('wms_snd',sndOn);if(sndOn){unlockAudio();beep()}};
 
 /* ---------- นำเข้าข้อมูลสินค้า ---------- */
 const toP=r=>{const p={m:r.item_id,e:r.ean||'',b:r.brand||''};if(r.inner_ean&&r.inner_ean!==r.ean)p.e1=r.inner_ean;if(r.inner2_ean)p.e2=r.inner2_ean;if(r.l_mm)p.l=+r.l_mm;if(r.w_mm)p.w=+r.w_mm;if(r.h_mm)p.h=+r.h_mm;if(r.gw_kg)p.g=+r.gw_kg;if(r.qty_case)p.q=+r.qty_case;return p};
@@ -993,7 +1004,7 @@ $('trLots').addEventListener('click',e=>{const o=e.target.closest('[data-tl]');i
 $('trLots').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-tl]');if(o){tr.lot=o.dataset.tl;renderTrLots()}}});
 function trSubmitFrom(){const v=U($('trFrom').value);if(!v){$('trW1').textContent='กรุณาสแกน location ต้นทาง';return}
   if(!lots.some(l=>l.loc===v)){$('trW1').textContent=`ไม่มีสินค้าใน ${v}`;buzz([60,40,60]);$('trFrom').select();return}
-  tr={step:1,from:v,lot:'',qty:1,sns:[]};$('trQty').dataset.for='';trGo(2)}
+  tr={step:1,from:v,lot:'',qty:1,sns:[]};$('trQty').dataset.for='';buzz(50);trGo(2)}
 $('trFrom').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();trSubmitFrom()}});
 function trNext2(){const l=trLot();if(!l){$('trW2').textContent='เลือกสินค้าก่อน';return}
   const q=Number($('trQty').value);if(!Number.isInteger(q)||q<1||q>l.qty){$('trW2').textContent=`ใส่จำนวน 1 ถึง ${l.qty}`;return}
