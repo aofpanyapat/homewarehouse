@@ -263,7 +263,7 @@ details.fold>.in{padding:0 12px 12px}
     <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 20V10h4v10H4zm6 0V4h4v16h-4zm6 0v-7h4v7h-4z"/></svg>ภาพรวมการใช้งาน Location</h2></div><div class="pb">
       <div class="donutbox"><svg id="donut" viewBox="0 0 200 200" role="img" aria-label="สัดส่วน location ที่ใช้งานและว่าง"></svg><div class="legend" id="legend"></div></div>
     </div></div>
-    <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>สถานะ Location รายชั้น</h2></div><div class="pb" style="padding-block:6px">
+    <div class="panel"><div class="ph"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>สถานะ Location รายชั้น</h2><button id="purgeBtn" type="button">ลบข้อมูล</button></div><div class="pb" style="padding-block:6px">
       <div class="floors" id="floors"></div>
     </div></div>
   </div>
@@ -492,7 +492,7 @@ details.fold>.in{padding:0 12px 12px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
-<datalist id="custList"></datalist><datalist id="empList"></datalist>
+<datalist id="custList"></datalist><datalist id="zoneList"></datalist><datalist id="empList"></datalist>
 <div class="flash" id="flash" aria-hidden="true"></div><label id="hapt" aria-hidden="true" style="position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0"><input type="checkbox" switch tabindex="-1"></label>
 <div class="modal" id="modal"><div><p id="mtext" style="margin-top:0"></p><input id="minput" class="minput" list="custList" autocomplete="off" hidden><div class="btns"><button class="del" id="myes">ยืนยัน</button><button id="mno">ยกเลิก</button></div></div></div>
 
@@ -567,12 +567,12 @@ function renderWho(){$('whoName').textContent=user?'พนักงาน: '+use
   $('empList').innerHTML=[...new Set(log.map(r=>r.by).filter(Boolean))].sort().map(e=>`<option value="${esc(e)}">`).join('')}
 function setUser(fn){ask('ใส่ชื่อหรือรหัสพนักงาน (จะถูกบันทึกใน log ทุกครั้งที่เก็บหรือหยิบสินค้า)',v=>{if(!v){toast('ต้องใส่ชื่อพนักงาน',true);return}user=v;store('wms_user',user);renderWho();toast('พนักงาน: '+v);fn&&fn()},user,'empList')}
 const needUser=fn=>{if(user)fn();else setUser(fn)};
-const zoneOf=loc=>{const p=loc.split(/[-_ .\/]/)[0];return p&&p!==loc?p:(loc.match(/^[A-Z]+/i)||[loc])[0]};
+const zoneOf=loc=>{if(/^\d+$/.test(loc))return 'พาเลท';const p=loc.split(/[-_ .\/]/)[0];return p&&p!==loc?p:(loc.match(/^[A-Z]+/i)||[loc])[0]};
 
 function toast(msg,bad){const t=$('toast');t.textContent=msg;t.className='toast show'+(bad?' bad':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast'+(bad?' bad':''),2400)}
 function ask(msg,fn,input,list,yes){
-  $('myes').textContent=yes||'ยืนยัน';$('myes').className=yes?'pri':'del';
-  $('mtext').textContent=msg;const mi=$('minput');mi.hidden=input==null;mi.value=input||'';mi.type=list==='pin'?'password':'text';mi.placeholder={empList:'ชื่อหรือรหัสพนักงาน',pin:'รหัสผู้ดูแล',reason:'เหตุผล (ไม่บังคับ)'}[list]||'ชื่อลูกค้า / โปรเจค';if(list==='pin'||list==='reason')mi.removeAttribute('list');else mi.setAttribute('list',list||'custList');
+  $('myes').textContent=yes||'ยืนยัน';$('myes').className=yes&&!/^ลบ/.test(yes)?'pri':'del';
+  $('mtext').textContent=msg;const mi=$('minput');mi.hidden=input==null;mi.value=input||'';mi.type=list==='pin'?'password':'text';mi.placeholder={empList:'ชื่อหรือรหัสพนักงาน',pin:'รหัสผู้ดูแล',reason:'เหตุผล (ไม่บังคับ)',zoneList:'เช่น F1 หรือรหัส Location'}[list]||'ชื่อลูกค้า / โปรเจค';if(list==='pin'||list==='reason')mi.removeAttribute('list');else if(list==='zoneList')mi.setAttribute('list','zoneList');else mi.setAttribute('list',list||'custList');
   $('modal').classList.add('show');if(input!=null)setTimeout(()=>mi.focus(),50);
   $('myes').onclick=()=>{$('modal').classList.remove('show');fn(mi.value.trim())};$('mno').onclick=()=>$('modal').classList.remove('show')}
 function setSteps(el,n){[...el.children].forEach((d,i)=>d.className=i+1===n?'on':i+1<n?'done':'')}
@@ -637,7 +637,7 @@ function renderDash(){
   $('locTitle').textContent=zoneSel?`ชั้น ${zoneSel} (${list.length} location)`:`Location ทั้งหมด (${list.length})`;
   $('showAll').hidden=!zoneSel;
   $('locMore').hidden=!$('locSec').open||list.length<=locLimit;
-  $('locs').innerHTML=!$('locSec').open?'':list.length?list.slice(0,locLimit).map(s=>`<div class="loc${openLoc===s.loc?' open':''}"><button data-loc="${esc(s.loc)}" aria-expanded="${openLoc===s.loc}"><b>${esc(s.loc)}</b><span class="track"><i style="width:${s.qty/max*100}%;background:${color(s)};"></i></span><span class="n">${s.qty?fmt(s.qty)+' ชิ้น':'ว่าง'}</span></button><div class="det">${s.skus.size?[...s.skus.values()].sort((a,b)=>a.t-b.t).map(l=>`<div><span>${esc(l.sku)} · ${esc(nameOf(l.sku,l.item))}<br><small class="note">${esc(l.lot)} · รับ ${dmy(l.t)}</small> ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น <button class="ghost" data-res="${esc(l.id)}">${l.cust?'แก้การจอง':'จอง'}</button></span></div>`).join(''):'<div><span>ไม่มีสินค้า</span><span></span></div>'}${isAdmin()&&s.qty?`<div><span></span><span><button class="del" data-delloc="${esc(s.loc)}">ลบสต๊อกทั้งหมดใน ${esc(s.loc)}</button></span></div>`:''}</div></div>`).join(''):'<p class="empty">ยังไม่มีข้อมูล</p>';
+  $('locs').innerHTML=!$('locSec').open?'':list.length?list.slice(0,locLimit).map(s=>`<div class="loc${openLoc===s.loc?' open':''}"><button data-loc="${esc(s.loc)}" aria-expanded="${openLoc===s.loc}"><b>${esc(s.loc)}</b><span class="track"><i style="width:${s.qty/max*100}%;background:${color(s)};"></i></span><span class="n">${s.qty?fmt(s.qty)+' ชิ้น':'ว่าง'}</span></button><div class="det">${s.skus.size?[...s.skus.values()].sort((a,b)=>a.t-b.t).map(l=>`<div><span>${esc(l.sku)} · ${esc(nameOf(l.sku,l.item))}<br><small class="note">${esc(l.lot)} · รับ ${dmy(l.t)}</small> ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span>${fmt(l.qty)} ชิ้น <button class="ghost" data-res="${esc(l.id)}">${l.cust?'แก้การจอง':'จอง'}</button>${isAdmin()&&sb?`<button class="ghost del" data-dellot="${esc(l.id)}">ลบ</button>`:''}</span></div>`).join(''):'<div><span>ไม่มีสินค้า</span><span></span></div>'}${isAdmin()&&s.qty?`<div><span></span><span><button class="del" data-delloc="${esc(s.loc)}">ลบสต๊อกทั้งหมดใน ${esc(s.loc)}</button></span></div>`:''}</div></div>`).join(''):'<p class="empty">ยังไม่มีข้อมูล</p>';
   renderSearch();renderLog();
   let kb=0;try{for(const k of ['wms_lots','wms_log','pa_master','wms_prod'])kb+=(localStorage.getItem(k)||'').length*2/1024}catch(e){}
   $('usage').textContent=`ข้อมูลในเครื่องนี้: ${fmt(lots.length)} lot · ${fmt(log.length)} log · ประมาณ ${fmt(Math.round(kb))} KB จาก ~5,000 KB`;
@@ -668,7 +668,7 @@ $('navSet').onclick=()=>{if(tab!=='dashboard')location.hash='#dashboard';setTime
 $('showAll').onclick=e=>{e.preventDefault();zoneSel=null;renderDash()};
 function reserveLot(id){const l=lots.find(x=>x.id===id);if(!l)return;
   ask(`จอง ${l.sku} (${l.lot}) ${l.qty} ชิ้น ที่ ${l.loc} ให้ลูกค้า/โปรเจค (เว้นว่าง = ยกเลิกการจอง)`,async v=>{if(sb){try{await rpc('wms_reserve',{p_lot_id:l.id,p_cust:v})}catch(e){toast(cloudErr(e),true);return}}l.cust=v;saveAll();renderCusts();renderDash();toast(v?`จองให้ ${v} แล้ว`:'ยกเลิกการจองแล้ว');if(sb)pullSoon()},l.cust||'')}
-$('locs').addEventListener('click',e=>{const db=e.target.closest('[data-delloc]');if(db){e.stopPropagation();delLoc(db.dataset.delloc);return}const rb=e.target.closest('[data-res]');if(rb){e.stopPropagation();reserveLot(rb.dataset.res);return}const b=e.target.closest('[data-loc]');if(!b)return;openLoc=openLoc===b.dataset.loc?null:b.dataset.loc;renderDash()});
+$('locs').addEventListener('click',e=>{const dl=e.target.closest('[data-dellot]');if(dl){e.stopPropagation();delLot(dl.dataset.dellot);return}const db=e.target.closest('[data-delloc]');if(db){e.stopPropagation();delLoc(db.dataset.delloc);return}const rb=e.target.closest('[data-res]');if(rb){e.stopPropagation();reserveLot(rb.dataset.res);return}const b=e.target.closest('[data-loc]');if(!b)return;openLoc=openLoc===b.dataset.loc?null:b.dataset.loc;renderDash()});
 function renderSearch(){
   const q=U($('q').value);
   if(!q){$('qres').innerHTML='';return}
@@ -936,6 +936,26 @@ function setAdmin(pin){adminPin=pin;try{pin?sessionStorage.setItem('wms_admin',p
 function adminFail(n){setAdmin('');toast(n===-2?'ใส่รหัสผิดหลายครั้ง ระบบล็อก 10 นาที':'รหัสผู้ดูแลไม่ถูกต้อง',true)}
 $('adminBtn').onclick=()=>{if(adminPin){setAdmin('');toast('ออกจากโหมดผู้ดูแลแล้ว');return}
   ask('ใส่รหัสผู้ดูแล',async v=>{if(!v)return;try{const r=await rpc('wms_admin_login',{p_pin:v});if(r==='ok'){setAdmin(v);toast('เข้าโหมดผู้ดูแลแล้ว · เปิด Location เพื่อลบสต๊อกได้')}else adminFail(r==='locked'?-2:-1)}catch(e){toast(prodErr(e),true)}},'','pin','เข้าสู่ระบบ')};
+function withAdmin(fn){if(isAdmin()){fn();return}
+  ask('ต้องใช้รหัสผู้ดูแลเพื่อลบข้อมูล',async v=>{if(!v)return;try{const r=await rpc('wms_admin_login',{p_pin:v});if(r==='ok'){setAdmin(v);fn()}else adminFail(r==='locked'?-2:-1)}catch(e){toast(prodErr(e),true)}},'','pin','เข้าสู่ระบบ')}
+const admErr=e=>{const m=cloudErr(e);return /wms_admin_(delete_lot|purge_locs)/.test(m)?'ยังไม่ได้รัน admin2.sql ใน Supabase':prodErr(e)};
+function delLot(id){const l=lots.find(x=>x.id===id);if(!l)return;
+  ask(`ลบ ${l.lot||l.sku} (${fmt(l.qty)} ชิ้น) ที่ ${l.loc}? ระบบจะบันทึกใน log ว่าผู้ดูแลลบ และย้อนกลับไม่ได้`,async v=>{
+    if(sb){try{const n=await rpc('wms_admin_delete_lot',{p_lot_id:id,p_pin:adminPin,p_emp:user,p_note:v});if(n<0){adminFail(n);return}}catch(e){toast(admErr(e),true);return}}
+    log.push({t:Date.now(),type:'DEL',loc:l.loc,sku:l.sku,item:l.item,qty:l.qty,lot:l.id,lotNo:l.lot,cust:l.cust||'',by:user,note:v||'ผู้ดูแลลบสต๊อก'});
+    lots=lots.filter(x=>x.id!==id);saveAll();renderDash();toast('ลบแล้ว');if(sb)pullSoon()},'','reason','ลบ')}
+function purgeAsk(){
+  const all=new Set();lots.forEach(l=>all.add(l.loc));log.forEach(r=>{if(r.loc)all.add(r.loc);if(r.toLoc)all.add(r.toLoc)});
+  const zones=[...new Set([...all].map(zoneOf))].sort();$('zoneList').innerHTML=zones.map(z=>`<option value="${esc(z)}">`).join('');
+  ask(`พิมพ์ชื่อชั้น (${zones.slice(0,8).join(', ')}${zones.length>8?' ...':''}) หรือรหัส Location ที่ต้องการลบข้อมูลทั้งหมด ทั้งสต๊อกและประวัติ`,v=>{
+    const k=U(v);if(!k)return;const locs=[...all].filter(x=>U(x)===k||U(zoneOf(x))===k);
+    if(!locs.length){toast(`ไม่พบ ${v}`,true);return}
+    const q=lots.filter(l=>locs.includes(l.loc)).reduce((a,l)=>a+l.qty,0),nl=log.filter(r=>locs.includes(r.loc)||locs.includes(r.toLoc)).length;
+    setTimeout(()=>ask(`ยืนยันลบข้อมูลทั้งหมดของ ${k}: ${fmt(locs.length)} location, สต๊อก ${fmt(q)} ชิ้น, ประวัติ ${fmt(nl)} รายการ? ลบแล้วย้อนกลับไม่ได้ (ควร Export Excel เก็บไว้ก่อน)`,async()=>{
+      if(sb){try{const n=await rpc('wms_admin_purge_locs',{p_locs:locs,p_pin:adminPin});if(n<0){adminFail(n);return}}catch(e){toast(admErr(e),true);return}}
+      lots=lots.filter(l=>!locs.includes(l.loc));log=log.filter(r=>!(locs.includes(r.loc)||locs.includes(r.toLoc)));
+      zoneSel=null;openLoc=null;saveAll();renderDash();toast(`ลบข้อมูล ${k} แล้ว`);if(sb)pullSoon()},null,null,'ลบทั้งหมด'),60)},'','zoneList','ถัดไป')}
+$('purgeBtn').onclick=()=>withAdmin(purgeAsk);
 function delLoc(loc){
   const ls=lots.filter(l=>U(l.loc)===U(loc)),q=ls.reduce((a,l)=>a+l.qty,0);if(!ls.length)return;
   ask(`ลบสต๊อกทั้งหมดใน ${loc}? (${fmt(q)} ชิ้น, ${ls.length} lot) ระบบจะบันทึกใน log ว่าผู้ดูแลลบ และย้อนกลับไม่ได้`,async v=>{
