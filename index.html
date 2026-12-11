@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f3f6fb">
-<title>WMS เดโม Put-away และ Pick</title>
+<title>TP-Link WMS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -214,6 +214,9 @@ details.fold>.in{padding:0 12px 12px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.g3 input,.g2 input{font-size:18px;padding:11px}
 .tot{margin:10px 0 2px;font-size:15px;color:var(--mute)}.tot b{font:700 26px/1 "Prompt",sans-serif;color:var(--navy);margin:0 4px}
 .target.lpn{font-size:20px;margin-top:4px}.opt.item{cursor:pointer;grid-template-columns:minmax(0,1fr) auto}.opt.item:hover{border-color:var(--y)}
+.tpb{display:inline-block;font:800 15px/1 "Prompt",sans-serif;color:#00a3a6;letter-spacing:.01em;margin-bottom:4px}.tpb i{font-style:normal;font-weight:500;color:var(--mute);font-size:12px;margin-left:4px}
+.tpn{color:#00a3a6}
+@media(min-width:1000px){.tpb{display:none}}
 [hidden]{display:none!important}
 /* คอม: เมนูด้านซ้าย */
 @media(min-width:1000px){
@@ -245,7 +248,7 @@ details.fold>.in{padding:0 12px 12px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<header><div class="row"><div><h1 id="ttl">Inventory Dashboard</h1><span class="sub">Warehouse Management System</span></div><div class="acts"><button id="who" aria-label="เปลี่ยนพนักงาน"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span id="whoName"></span></button><button class="pri" id="exp">Export to Excel</button></div></div></header>
+<header><div class="row"><div><span class="tpb">TP-Link</span><h1 id="ttl">Inventory Dashboard</h1><span class="sub">Warehouse Management System</span></div><div class="acts"><button id="who" aria-label="เปลี่ยนพนักงาน"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span id="whoName"></span></button><button class="pri" id="exp">Export to Excel</button></div></div></header>
 <main>
 
 <!-- ============ DASHBOARD ============ -->
@@ -465,7 +468,7 @@ details.fold>.in{padding:0 12px 12px}
 </main>
 
 <nav class="tabs" aria-label="เมนู">
-  <div class="brand">WMS<b>.</b><small>Warehouse Management System</small></div>
+  <div class="brand"><span class="tpn">TP-Link</span><small>Warehouse Management System</small></div>
   <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 2.05A10 10 0 1 0 21.95 13H11V2.05zM13 2.05V11h8.95A10 10 0 0 0 13 2.05z"/></svg>Dashboard</a>
   <a href="#putaway" data-tab="putaway"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 4 7v10l8 4 8-4V7l-8-4zm0 2.2L17.6 8 12 10.8 6.4 8 12 5.2zM11 13v-2h2v2h3l-4 4-4-4h3z"/></svg>Put-away</a>
   <a href="#transfer" data-tab="transfer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h11l-3.3-3.3L16 2.3 21.7 8 16 13.7l-1.4-1.4L18 9H7V7zm10 10H6l3.3 3.3L8 21.7 2.3 16 8 10.3l1.4 1.4L6 15h11v2z"/></svg>Transfer</a>
