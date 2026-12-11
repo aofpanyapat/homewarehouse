@@ -313,7 +313,7 @@ nav.tabs a.locked{opacity:.45;cursor:not-allowed}
     </div>
     <div id="pa2" hidden>
       <span class="tag">ขั้น 2</span>
-      <dl class="summary"><dt>SKU</dt><dd id="pa2sku"></dd><dt>Item ID</dt><dd id="pa2item"></dd></dl>
+      <dl class="summary"><dt>SKU</dt><dd id="pa2sku"></dd><dt>Item ID</dt><dd id="pa2item"></dd><dt>CODE 5 Digit</dt><dd id="pa2c5"></dd></dl>
       <label class="note" for="paVer">Version (ห้ามมีเครื่องหมาย -)</label>
       <input id="paVer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="เช่น v3">
       <div class="g3">
@@ -340,7 +340,7 @@ nav.tabs a.locked{opacity:.45;cursor:not-allowed}
     <div id="pa3" hidden>
       <span class="tag">ขั้น 3</span>
       <div class="big">สแกนเลขพาเลท</div>
-      <dl class="summary"><dt>Item ID</dt><dd id="pa3item"></dd><dt>Total</dt><dd id="pa3tot"></dd><dt>LPN</dt><dd id="pa3lpn"></dd></dl>
+      <dl class="summary"><dt>Item ID</dt><dd id="pa3item"></dd><dt>CODE 5 Digit</dt><dd id="pa3c5"></dd><dt>Total</dt><dd id="pa3tot"></dd><dt>LPN</dt><dd id="pa3lpn"></dd></dl>
       <div class="inrow"><input id="paLoc" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="numeric" placeholder="เลขพาเลท 6 หลัก"><button class="cam" data-cam="paLoc" aria-label="สแกนเลขพาเลทด้วยกล้อง"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><use href="#ic-cam"/></svg><span>กล้อง</span></button></div>
       <p class="warn" id="paW3"></p>
       <button class="go" id="paOk" style="margin-top:8px">บันทึกรับเข้า</button>
@@ -584,6 +584,7 @@ function buildProd(){prodIdx=new Map();for(const p of prods)for(const k of [p.e,
 buildProd();
 const prodOf=sku=>prodIdx.get(U(sku))||[];
 const itemOf=sku=>{const m=master.find(x=>U(x.sku)===U(sku));if(m&&m.item.trim())return m.item.trim();const p=prodOf(sku);return p.length?p.map(x=>x.m).join(' / '):sku};
+const c5Of=(sku,item)=>{const ps=prodOf(sku),p=ps.find(x=>U(x.m)===U(item||''))||(ps.length===1?ps[0]:null)||(item?prods.find(x=>U(x.m)===U(item)):null);return p&&p.c5||''};
 const nameOf=(sku,item)=>item&&U(item)!==U(sku)?item:itemOf(sku);
 const isMapped=sku=>master.some(x=>U(x.sku)===U(sku)&&x.item.trim());
 let idxV=-1,idx=new Map();
@@ -714,14 +715,14 @@ $('locs').addEventListener('click',e=>{const dl=e.target.closest('[data-dellot]'
 function renderSearch(){
   const q=U($('q').value);
   if(!q){$('qres').innerHTML='';return}
-  const hit=lots.filter(l=>l.qty>0&&(U(l.sku).includes(q)||U(l.lot||'').includes(q)||U(l.item||'').includes(q)||U(nameOf(l.sku,l.item)).includes(q)));
+  const hit=lots.filter(l=>l.qty>0&&(U(l.sku).includes(q)||U(l.lot||'').includes(q)||U(l.item||'').includes(q)||U(c5Of(l.sku,l.item)).includes(q)&&q.length>=3||U(nameOf(l.sku,l.item)).includes(q)));
   const rows=hit.slice().sort((a,b)=>a.t-b.t);const firstFree=rows.find(l=>!l.cust);
   const snHits=[];for(let i=log.length-1;i>=0&&snHits.length<20;i--){const m=log[i];if((m.serials||[]).some(x=>U(x)===q))snHits.push(m)}
   const snHtml=snHits.length?`<p class="note" style="margin:6px 0 0">ประวัติ S/N ${esc(q)}</p><div class="rows">${snHits.map(rowHtml).join('')}</div>`:'';
-  const pHits=[];if(prods.length)for(const p of prods){if(U(p.m).includes(q)||[p.e,p.e1,p.e2].some(k=>k&&U(k)===q)){pHits.push(p);if(pHits.length>=10)break}}
+  const pHits=[];if(prods.length)for(const p of prods){if(U(p.m).includes(q)||(p.c5&&U(p.c5)===q)||[p.e,p.e1,p.e2].some(k=>k&&U(k)===q)){pHits.push(p);if(pHits.length>=10)break}}
   const dim=p=>[p.l&&p.w&&p.h?`${fmt(p.l)}×${fmt(p.w)}×${fmt(p.h)} mm`:'',p.g?`${fmt(p.g)} kg`:'',p.q?`${fmt(p.q)} ชิ้น/ลัง`:''].filter(Boolean).join(' · ');
-  const pHtml=pHits.map(p=>{const st=[p.e,p.e1,p.e2].filter(Boolean).reduce((s,k)=>s+lots.filter(l=>U(l.sku)===U(k)).reduce((a,l)=>a+l.qty,0),0);return `<div class="loc open"><button tabindex="-1"><b>${esc(p.m)}</b><span>${esc(p.b||'')}<small class="note" style="display:block;margin:0">EAN ${esc(p.e||'-')}${p.e1&&p.e1!==p.e?' · กล่องใน '+esc(p.e1):''}${p.e2?' · กล่องใน2 '+esc(p.e2):''}</small></span><span class="n">${st?fmt(st)+' ชิ้น':'ไม่มีสต๊อก'}</span></button><div class="det"><div><span>${esc(dim(p)||'ไม่มีข้อมูลขนาด')}</span><span></span></div></div></div>`}).join('');
-  $('qres').innerHTML=snHtml+pHtml+(rows.length?rows.slice(0,50).map(l=>`<div class="loc open"><button tabindex="-1"><b>${esc(l.loc)}</b><span>${esc(l.sku)} · ${esc(nameOf(l.sku,l.item))} · ${esc(l.lot)}<small class="note" style="display:block;margin:0">รับ ${dmy(l.t)}</small></span><span class="n">${fmt(l.qty)} ชิ้น</span></button><div class="det"><div><span>${l===firstFree?'<span class="chip fifo">FIFO หยิบก่อน</span>':''} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span></span></div></div></div>`).join(''):(snHits.length?'':pHits.length?'<p class="empty">ยังไม่มีสินค้านี้ในคลัง</p>':'<p class="empty">ไม่พบสินค้านี้</p>'));
+  const pHtml=pHits.map(p=>{const st=[p.e,p.e1,p.e2].filter(Boolean).reduce((s,k)=>s+lots.filter(l=>U(l.sku)===U(k)).reduce((a,l)=>a+l.qty,0),0);return `<div class="loc open"><button tabindex="-1"><b>${esc(p.m)}</b><span>${esc(p.b||'')}<small class="note" style="display:block;margin:0">${p.c5?'CODE '+esc(p.c5)+' · ':''}EAN ${esc(p.e||'-')}${p.e1&&p.e1!==p.e?' · กล่องใน '+esc(p.e1):''}${p.e2?' · กล่องใน2 '+esc(p.e2):''}</small></span><span class="n">${st?fmt(st)+' ชิ้น':'ไม่มีสต๊อก'}</span></button><div class="det"><div><span>${esc(dim(p)||'ไม่มีข้อมูลขนาด')}</span><span></span></div></div></div>`}).join('');
+  $('qres').innerHTML=snHtml+pHtml+(rows.length?rows.slice(0,50).map(l=>`<div class="loc open"><button tabindex="-1"><b>${esc(l.loc)}</b><span>${esc(l.sku)} · ${esc(nameOf(l.sku,l.item))}${c5Of(l.sku,l.item)?' · '+esc(c5Of(l.sku,l.item)):''} · ${esc(l.lot)}<small class="note" style="display:block;margin:0">รับ ${dmy(l.t)}</small></span><span class="n">${fmt(l.qty)} ชิ้น</span></button><div class="det"><div><span>${l===firstFree?'<span class="chip fifo">FIFO หยิบก่อน</span>':''} ${l.cust?`<span class="chip res">จองให้ ${esc(l.cust)}</span>`:''}</span><span></span></div></div></div>`).join(''):(snHits.length?'':pHits.length?'<p class="empty">ยังไม่มีสินค้านี้ในคลัง</p>':'<p class="empty">ไม่พบสินค้านี้</p>'));
 }
 $('q').addEventListener('input',debounce(renderSearch));
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();renderSearch()}});
@@ -742,7 +743,7 @@ function paCalc(){const raw=$('paVer').value;$('paW2').textContent=/-/.test(raw)
 function paCandidates(sku){const all=prodOf(sku),tp=all.filter(isTp);return {tp,other:all.filter(p=>!isTp(p))}}
 function renderPaItems(){
   const {tp,other}=pa.cands;
-  $('paItems').innerHTML=(tp.length>1?'<p class="note" style="margin:0">SKU นี้มีหลาย Item ID เลือกให้ตรงกับของจริง</p>':'')+tp.map((p,i)=>`<div class="opt item" data-pi="${i}" role="button" tabindex="0"><div><b>${esc(p.m)}</b><small>${p.q?fmt(p.q)+' ชิ้น/กล่อง':'ไม่มีข้อมูลจำนวนต่อกล่อง'}${p.l&&p.w&&p.h?` · ${fmt(p.l)}×${fmt(p.w)}×${fmt(p.h)} mm`:''}</small></div><span class="chip fifo">เลือก</span></div>`).join('')
+  $('paItems').innerHTML=(tp.length>1?'<p class="note" style="margin:0">SKU นี้มีหลาย Item ID เลือกให้ตรงกับของจริง</p>':'')+tp.map((p,i)=>`<div class="opt item" data-pi="${i}" role="button" tabindex="0"><div><b>${esc(p.m)}</b><small>${p.c5?'CODE '+esc(p.c5)+' · ':''}${p.q?fmt(p.q)+' ชิ้น/กล่อง':'ไม่มีข้อมูลจำนวนต่อกล่อง'}${p.l&&p.w&&p.h?` · ${fmt(p.l)}×${fmt(p.w)}×${fmt(p.h)} mm`:''}</small></div><span class="chip fifo">เลือก</span></div>`).join('')
    +(pa.sku?`<div class="inrow" style="margin-top:6px"><input id="paManual" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ไม่มีในรายการ? พิมพ์ Item ID เอง" style="font-size:16px;padding:10px"><button class="ghost" id="paManualOk">ใช้</button></div>`:'');
   $('paW1').textContent=!pa.sku?'':tp.length?'':other.length?`SKU นี้ไม่ใช่สินค้า TP-Link (${other.map(p=>p.m+' · '+(p.b||'-')).join(', ')})`:prods.length?'ไม่พบ SKU นี้ในข้อมูลสินค้า TP-Link':'ยังไม่มีข้อมูลสินค้า (ให้ผู้ดูแลนำเข้าไฟล์ Dimension)';
 }
@@ -755,8 +756,8 @@ function paGo(n){
   paStep=n;[1,2,3].forEach(i=>$('pa'+i).hidden=i!==n);setSteps($('paSteps'),n);
   ['paW1','paW2','paW3'].forEach(w=>$(w).textContent='');
   if(n===1){$('paSku').value='';pa={loc:'',sku:'',item:'',cands:{tp:[],other:[]}};renderPaItems();$('paSku').focus()}
-  if(n===2){$('pa2sku').textContent=pa.sku;$('pa2item').textContent=pa.item;renderCusts();paCalc();$('paVer').value?$('paBox').focus():$('paVer').focus()}
-  if(n===3){$('pa3item').textContent=pa.item+' · '+cleanVer($('paVer').value);$('pa3tot').textContent=`${fmt(paTotal())} ชิ้น (${fmt(parseInt($('paBox').value)||0)} กล่อง × ${fmt(parseInt($('paPer').value)||0)} + เศษ ${fmt(parseInt($('paLoose').value)||0)})`;$('pa3lpn').textContent=paLpn();$('paLoc').value='';$('paLoc').focus()}
+  if(n===2){$('pa2sku').textContent=pa.sku;$('pa2item').textContent=pa.item;$('pa2c5').textContent=c5Of(pa.sku,pa.item)||'-';renderCusts();paCalc();$('paVer').value?$('paBox').focus():$('paVer').focus()}
+  if(n===3){$('pa3c5').textContent=c5Of(pa.sku,pa.item)||'-';$('pa3item').textContent=pa.item+' · '+cleanVer($('paVer').value);$('pa3tot').textContent=`${fmt(paTotal())} ชิ้น (${fmt(parseInt($('paBox').value)||0)} กล่อง × ${fmt(parseInt($('paPer').value)||0)} + เศษ ${fmt(parseInt($('paLoose').value)||0)})`;$('pa3lpn').textContent=paLpn();$('paLoc').value='';$('paLoc').focus()}
 }
 function paSubmitSku(){const v=$('paSku').value.trim();if(!v){$('paW1').textContent='กรุณาสแกนหรือพิมพ์ SKU';return}
   pa.sku=v;pa.cands=paCandidates(v);renderPaItems();
@@ -983,7 +984,7 @@ function renderCt(){
   $('ctHint').textContent=ls.length?`มี ${ls.length} LPN บนพาเลทนี้ นับแล้วกรอก BOX + เศษ หรือกด "ตรง" ถ้าจำนวนเท่าเดิม`:'';
   $('ctList').innerHTML=ls.length?ls.map(l=>{const P=parseLpn(l.lot),per=l.per||0,o=splitQ(l.qty,per),r=ct.rows[l.id]||{},lc=lastCount(l);
     return `<div class="ctc${r.done?' sel':''}" data-ct="${esc(l.id)}">
-      <div class="ctt"><b>${esc(l.lot||l.sku)}</b><small>${esc(nameOf(l.sku,l.item))}${P?' · '+esc(P.ver):''} · นับล่าสุด ${lc?dmy(lc)+' '+stamp(lc).slice(11):'-'}</small></div>
+      <div class="ctt"><b>${esc(l.lot||l.sku)}</b><small>${esc(nameOf(l.sku,l.item))}${c5Of(l.sku,l.item)?' · CODE '+esc(c5Of(l.sku,l.item)):''}${P?' · '+esc(P.ver):''} · นับล่าสุด ${lc?dmy(lc)+' '+stamp(lc).slice(11):'-'}</small></div>
       <div class="ctlast">ยอดล่าสุด <b>${fmt(l.qty)}</b> ชิ้น${per?` <small>(${fmt(o.box)} กล่อง × ${fmt(per)} + เศษ ${fmt(o.loose)})</small>`:''}</div>
       <div class="g3 ctin"><div><label class="note">BOX</label><input type="number" inputmode="numeric" min="0" data-k="box" value="${r.box??''}" placeholder="0"${per?'':' disabled'}></div><div><label class="note">เศษ (ชิ้น)</label><input type="number" inputmode="numeric" min="0" data-k="loose" value="${r.loose??''}" placeholder="0"></div><div><label class="note">&nbsp;</label><button class="ghost" data-same="1" type="button">ตรง ✓</button></div></div>
       <div class="ctdiff" data-diff></div></div>`}).join(''):'<p class="empty">ไม่มี LPN บนพาเลทนี้ (ยังไม่เคยรับเข้า หรือนับหมดแล้ว)</p>';
@@ -1056,7 +1057,7 @@ renderAdmin();
 $('sndChk').checked=sndOn;$('sndChk').onchange=()=>{sndOn=$('sndChk').checked;store('wms_snd',sndOn);if(sndOn){unlockAudio();beep()}};
 
 /* ---------- นำเข้าข้อมูลสินค้า ---------- */
-const toP=r=>{const p={m:r.item_id,e:r.ean||'',b:r.brand||''};if(r.inner_ean&&r.inner_ean!==r.ean)p.e1=r.inner_ean;if(r.inner2_ean)p.e2=r.inner2_ean;if(r.l_mm)p.l=+r.l_mm;if(r.w_mm)p.w=+r.w_mm;if(r.h_mm)p.h=+r.h_mm;if(r.gw_kg)p.g=+r.gw_kg;if(r.qty_case)p.q=+r.qty_case;return p};
+const toP=r=>{const p={m:r.item_id,e:r.ean||'',b:r.brand||''};if(r.code5)p.c5=String(r.code5).trim();if(r.inner_ean&&r.inner_ean!==r.ean)p.e1=r.inner_ean;if(r.inner2_ean)p.e2=r.inner2_ean;if(r.l_mm)p.l=+r.l_mm;if(r.w_mm)p.w=+r.w_mm;if(r.h_mm)p.h=+r.h_mm;if(r.gw_kg)p.g=+r.gw_kg;if(r.qty_case)p.q=+r.qty_case;return p};
 function renderProdState(msg){$('prodState').textContent=msg||(prods.length?`ข้อมูลสินค้า ${fmt(prods.length)} รายการ (สแกน EAN แล้วโชว์ Item ID)`:'ยังไม่มีข้อมูลสินค้า กดปุ่มด้านล่างเพื่อนำเข้าไฟล์ Dimension')}
 function setProds(list){prods=list;store('wms_prod',prods);buildProd();renderProdState();if(tab==='dashboard')renderDash()}
 function parseDim(wb){
@@ -1099,7 +1100,7 @@ $('prodFile').onchange=async e=>{
   btn.disabled=false;
 };
 async function loadProds(){
-  try{const P=await fetchAll('products','item_id',true,0,'item_id,ean,inner_ean,inner2_ean,brand,gw_kg,l_mm,w_mm,h_mm,qty_case');if(P.length||!prods.length)setProds(P.map(toP))}
+  try{const P=await fetchAll('products','item_id',true,0,'item_id,ean,inner_ean,inner2_ean,brand,code5,gw_kg,l_mm,w_mm,h_mm,qty_case');if(P.length||!prods.length)setProds(P.map(toP))}
   catch(e){renderProdState('โหลดข้อมูลสินค้าไม่ได้: '+prodErr(e))}
 }
 renderProdState();
@@ -1333,9 +1334,9 @@ async function doExport(){
   const TN={CNT:'นับสต๊อก',IN:'รับเข้า',OUT:'หยิบออก',MOVE:'ย้าย',DEL:'ผู้ดูแลลบ'};
   const perMap=new Map();[...log.filter(r=>r.type==='IN'),...stockLots].forEach(x=>{const k=x.lotNo||x.lot;if(k&&x.per)perMap.set(k,x.per)});
   const perOf=x=>x.per||perMap.get(x.lotNo||x.lot)||(prodOf(x.sku).find(p=>U(p.m)===U(x.item||''))||{}).q||0;
-  const HD=['วันที่เช็ค','เลขพาเลท (Location)','SKU','Item ID','Version','LOT date','LOT','Qty (เศษ)','BOX','Box per pcs','Total (ชิ้น)','Status','หมายเหตุ','LPN (อัตโนมัติ)'];
+  const HD=['วันที่เช็ค','เลขพาเลท (Location)','SKU','Item ID','CODE 5 Digit','Version','LOT date','LOT','Qty (เศษ)','BOX','Box per pcs','Total (ชิ้น)','Status','หมายเหตุ','LPN (อัตโนมัติ)'];
   const rowOf=(t,loc,x,lpn,qty,status,note)=>{const P=parseLpn(lpn),per=perOf(x),box=per>0?Math.floor(qty/per):0;
-    return {'วันที่เช็ค':stamp(t),'เลขพาเลท (Location)':loc,'SKU':x.sku,'Item ID':nameOf(x.sku,x.item),'Version':P?P.ver:'','LOT date':P?P.date:'','LOT':P?P.seq:'','Qty (เศษ)':per>0?qty-box*per:qty,'BOX':box,'Box per pcs':per||'','Total (ชิ้น)':qty,'Status':status,'หมายเหตุ':note||'','LPN (อัตโนมัติ)':P?lpn:''}};
+    return {'วันที่เช็ค':stamp(t),'เลขพาเลท (Location)':loc,'SKU':x.sku,'Item ID':nameOf(x.sku,x.item),'CODE 5 Digit':c5Of(x.sku,x.item),'Version':P?P.ver:'','LOT date':P?P.date:'','LOT':P?P.seq:'','Qty (เศษ)':per>0?qty-box*per:qty,'BOX':box,'Box per pcs':per||'','Total (ชิ้น)':qty,'Status':status,'หมายเหตุ':note||'','LPN (อัตโนมัติ)':P?lpn:''}};
   const lastT=new Map();log.forEach(r=>{if(r.lot&&(lastT.get(r.lot)||0)<r.t)lastT.set(r.lot,r.t)});
   const stock=stockLots.filter(l=>l.qty>0).sort((a,b)=>a.t-b.t||String(a.lot).localeCompare(String(b.lot))||a.loc.localeCompare(b.loc,undefined,{numeric:true}))
     .map(l=>rowOf(lastT.get(l.id)||l.t,l.loc,l,l.lot,l.qty,'มีของ',[l.note,l.cust?'จองให้ '+l.cust:''].filter(Boolean).join(' · ')));
@@ -1346,7 +1347,7 @@ async function doExport(){
   const snRows=[];log.forEach(r=>(r.serials||[]).forEach(x=>snRows.push({'S/N':x,'SKU / บาร์โค้ด':r.sku,'Item ID':nameOf(r.sku,r.item),'Lot':r.lotNo||'','ประเภท':TN[r.type]||r.type,'จาก Location':r.loc,'ไป Location':r.toLoc||'','พนักงาน':r.by||'','วันเวลา':stamp(r.t)})));
   const wb=XLSX.utils.book_new();
   const add=(rows,name,cols,hdr)=>{const s=rows.length?XLSX.utils.json_to_sheet(rows):XLSX.utils.aoa_to_sheet([hdr]);s['!cols']=cols.map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,s,String(name).replace(/[:\\\/?*\[\]]/g,'-').slice(0,31))};
-  const W=[17,14,16,20,8,11,5,9,7,10,11,10,24,34];
+  const W=[17,14,16,20,10,8,11,5,9,7,10,11,10,24,34];
   add(stock,'Stock ล่าสุด',W,HD);
   add(all,'Daily Count',W,HD);
   add(outs,'Pick log',[14,18,16,20,14,12,8,14,14,17,12,17],['พนักงาน','ออเดอร์','ลูกค้า','SKU / บาร์โค้ด','Item ID','จำนวนที่หยิบ','ขาด','Location','Lot','สแกน location เมื่อ','หมายเหตุ','วันเวลา']);
