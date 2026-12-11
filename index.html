@@ -23,7 +23,7 @@ body.sb-ok h1::before{background:var(--ok)}body.sb-bad h1::before{background:var
 .sub{display:block;font:400 14px/1.2 "IBM Plex Sans Thai",sans-serif;color:var(--mute);margin-top:2px}
 h2{font-size:18px;margin:0 0 10px;font-weight:600;color:var(--navy)}
 main{max-width:760px;margin:auto;padding:12px max(4vw,16px) 24px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:rgb(255 255 255/.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgb(20 33 61/.06)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:rgb(255 255 255/.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgb(20 33 61/.06)}
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:500;padding:6px 4px;border-radius:12px;min-height:56px;justify-content:center}
 nav.tabs a svg{width:24px;height:24px}
 nav.tabs a.on{color:var(--y);background:rgb(31 111 255/.09)}
@@ -220,6 +220,7 @@ details.fold>.in{padding:0 12px 12px}
 .ctc{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card2)}.ctc.sel{border-color:var(--ok);background:rgb(22 163 74/.05)}
 .ctt b{display:block;font-size:16px;overflow-wrap:anywhere}.ctt small{color:var(--mute);font-size:13px}.ctlast{margin:6px 0;font-size:14px;color:var(--mute)}.ctlast b{color:var(--navy);font-size:18px}
 .ctin button{width:100%;min-height:48px}.ctdiff{margin-top:6px;font-size:14px}.ctdiff .ok{color:var(--ok);font-weight:700}.ctdiff .bad{color:var(--bad);font-weight:700}
+nav.tabs a.locked{opacity:.45;cursor:not-allowed}
 [hidden]{display:none!important}
 /* คอม: เมนูด้านซ้าย */
 @media(min-width:1000px){
@@ -502,7 +503,7 @@ details.fold>.in{padding:0 12px 12px}
   <a href="#putaway" data-tab="putaway"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 4 7v10l8 4 8-4V7l-8-4zm0 2.2L17.6 8 12 10.8 6.4 8 12 5.2zM11 13v-2h2v2h3l-4 4-4-4h3z"/></svg>Put-away</a>
   <a href="#count" data-tab="count"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 2h6v2h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3V2zm0 4H6v14h12V6h-3v2H9V6zm1.6 10.6-3.1-3.1 1.4-1.4 1.7 1.7 4.9-4.9 1.4 1.4-6.3 6.3z"/></svg>Stock Check</a>
   <a href="#transfer" data-tab="transfer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h11l-3.3-3.3L16 2.3 21.7 8 16 13.7l-1.4-1.4L18 9H7V7zm10 10H6l3.3 3.3L8 21.7 2.3 16 8 10.3l1.4 1.4L6 15h11v2z"/></svg>Transfer</a>
-  <a href="#pick" data-tab="pick" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 4 7v10l8 4 8-4V7l-8-4zm0 2.2L17.6 8 12 10.8 6.4 8 12 5.2zM13 17v2h-2v-2H8l4-4 4 4h-3z"/></svg>Pick</a>
+  <a class="locked" id="pickLock" role="button" aria-disabled="true" title="ปิดใช้งานอยู่"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3H9zm3 3.5a1.5 1.5 0 0 1 .8 2.8V18h-1.6v-1.7a1.5 1.5 0 0 1 .8-2.8z"/></svg>Pick</a>
   <div class="navsep"></div>
   <button class="navset" id="navSet" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5-2.2-1.6zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Settings</button>
   <div class="navst"><b id="navSt">Offline</b><span id="navTime"></span></div>
@@ -612,6 +613,7 @@ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{const [id,d]=
 const TABS={dashboard:'Inventory Dashboard',putaway:'Put-away เก็บสินค้าเข้า',count:'Stock Check เช็คสต๊อก',transfer:'Transfer ย้ายสินค้า',pick:'Pick หยิบสินค้าออก'};
 let tab='dashboard';
 function showTab(name,focus){
+  if(name==='pick'){toast('Pick ปิดใช้งานอยู่',true);name='dashboard';if(location.hash==='#pick')history.replaceState(null,'','#dashboard')}
   if(!TABS[name])name='dashboard';tab=name;
   Object.keys(TABS).forEach(k=>$('t-'+k).hidden=k!==name);
   document.querySelectorAll('[data-tab]').forEach(a=>{a.classList.toggle('on',a.dataset.tab===name);a.setAttribute('aria-current',a.dataset.tab===name?'page':'false')});
@@ -623,6 +625,7 @@ function showTab(name,focus){
   if(name==='transfer'){renderTrHist();if(focus)trGo(tr.step)}
 }
 window.addEventListener('hashchange',()=>showTab(location.hash.slice(1),true));
+$('pickLock').onclick=e=>{e.preventDefault();toast('Pick ถูกล็อกไว้ ยังไม่เปิดใช้งาน',true);buzz([60,40,60])};
 
 /* ---------- dashboard ---------- */
 const COLORS=['#22d3ee','#3b82f6','#a78bfa','#22e39b','#f472b6','#facc15','#fb923c','#94a3b8'];
